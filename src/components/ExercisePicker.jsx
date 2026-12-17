@@ -32,7 +32,7 @@ export default function ExercisePicker({ selectedIds, onChange }) {
         </Select>
       </div>
 
-      <div style={{ maxHeight: 260, overflowY: "auto", border: `1px solid ${colors.border}`, borderRadius: radius.md }}>
+      <div style={{ maxHeight: 280, overflowY: "auto", background: "rgba(255,255,255,0.35)", border: `1px solid ${colors.glassBorder}`, borderRadius: radius.md, boxShadow: "inset 0 1px 3px rgba(20,24,31,0.06)" }}>
         {!filtered.length && (
           <div style={{ padding: 16, textAlign: "center", color: colors.textMuted, fontSize: 15 }}>Nenhum exercício encontrado.</div>
         )}
@@ -41,12 +41,12 @@ export default function ExercisePicker({ selectedIds, onChange }) {
           return (
             <label key={e.id} onClick={() => toggle(e.id)} style={{
               display: "flex", alignItems: "center", gap: 10, padding: "9px 12px",
-              borderBottom: `1px solid ${colors.borderSoft}`, cursor: "pointer",
-              background: checked ? colors.bgElevated2 : "transparent",
+              borderBottom: `1px solid ${colors.line}`, cursor: "pointer",
+              background: checked ? "rgba(198,241,53,0.22)" : "transparent", transition: "background .15s",
             }}>
-              <input type="checkbox" checked={checked} readOnly style={{ width: 17, height: 17, accentColor: colors.accent }} />
+              <input type="checkbox" className="gf-check" checked={checked} readOnly style={{ width: 22, height: 22, pointerEvents: "none" }} />
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15.5, color: colors.text, fontWeight: 600 }}>{e.name}</div>
+                <div style={{ fontSize: 16, color: colors.text, fontWeight: 700, lineHeight: 1.15 }}>{e.name}</div>
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 3 }}>
                   <Tag tone="muted" style={{ fontSize: 11 }}>{e.grupo}</Tag>
                   {e.subgrupos?.slice(0, 2).map(s => <Tag key={s} style={{ fontSize: 11 }}>{s}</Tag>)}

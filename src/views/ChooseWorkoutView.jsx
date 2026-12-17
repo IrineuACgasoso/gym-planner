@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useData } from "../contexts/useData";
-import { colors, radius } from "../styles/theme";
-import { EmptyState } from "../components/ui/Primitives";
+import { colors, radius, gradients, font, glass } from "../styles/theme";
+import { EmptyState, IconButton, ConfirmDialog } from "../components/ui/Primitives";
 import TopBar from "../components/TopBar";
 import WorkoutEditor from "../components/WorkoutEditor";
 import ManualSelectionOverlay from "../components/ManualSelectionOverlay";
@@ -41,55 +41,69 @@ export default function ChooseWorkoutView({ setView }) {
 
   return (
     <div>
-      <TopBar title={activeRoutine.name.toUpperCase()} onBack={() => setView("home")} />
+      <TopBar title={activeRoutine.name.toUpperCase()} subtitle="Escolher treino" onBack={() => setView("home")} />
 
       {!activeRoutine.workouts?.length && (
         <EmptyState icon="📋" title="Nenhum treino nesta rotina" subtitle="Toque em + para criar o primeiro." />
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {activeRoutine.workouts?.map(w => (
-          <div key={w.id} style={{ position: "relative" }}>
-            <button
-              onClick={() => beginWorkout(w)}
-              disabled={!w.exerciseIds?.length}
-              style={{
-                width: "100%", textAlign: "left", background: colors.bgElevated,
-                border: `1.5px solid ${colors.border}`, borderRadius: radius.lg,
-                padding: "16px 84px 16px 16px", cursor: w.exerciseIds?.length ? "pointer" : "not-allowed",
-                opacity: w.exerciseIds?.length ? 1 : 0.5,
-              }}
-            >
-              <div style={{ fontSize: 18, fontWeight: 700, color: colors.text }}>{w.title}</div>
-              <div style={{ fontSize: 13, color: colors.textMuted, marginTop: 3 }}>
-                {w.exerciseIds?.length || 0} exercício(s){w.shuffle ? ` · sorteia ${sumSmartCount(w)}` : " · manual"}
-              </div>
-            </button>
-
-            <div style={{ position: "absolute", top: 10, right: 10, display: "flex", gap: 4 }}>
+        {activeRoutine.workouts?.map((w, i) => {
+          const enabled = !!w.exerciseIds?.length;
+          return (
+            <div key={w.id} style={{ position: "relative", animation: `gfRise .3s ease ${i * 0.04}s both` }}>
               <button
-                onClick={e => { e.stopPropagation(); toggleShuffle(w); }}
-                title={w.shuffle ? "Modo inteligente (toque para tornar manual)" : "Modo manual (toque para tornar inteligente)"}
+                onClick={() => beginWorkout(w)}
+                disabled={!enabled}
+                className="gf-press"
                 style={{
-                  ...iconBtnStyle, width: "auto", padding: "0 8px", gap: 4,
-                  color: w.shuffle ? colors.babyBlue : colors.textMuted,
-                  borderColor: w.shuffle ? colors.accentSoft : colors.border,
+                  width: "100%", textAlign: "left", ...glass(), borderRadius: radius.lg,
+                  padding: "16px 128px 16px 16px", cursor: enabled ? "pointer" : "not-allowed",
+                  opacity: enabled ? 1 : 0.5, fontFamily: font, display: "flex", alignItems: "center", gap: 14,
                 }}
-              >{w.shuffle ? "🔀" : "✋"}</button>
-              <button onClick={() => setEditingWorkout(w)} style={iconBtnStyle}>✎</button>
-              <button onClick={() => setPendingDelete(w)} style={{ ...iconBtnStyle, color: colors.danger }}>🗑</button>
+              >
+                <span style={{
+                  width: 44, height: 44, borderRadius: radius.md, flexShrink: 0, background: gradients.graphite,
+                  color: colors.volt, display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 15, fontWeight: 700, boxShadow: "0 6px 14px rgba(20,24,31,0.22)",
+                }}>▶</span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 19, fontWeight: 700, color: colors.text, textTransform: "uppercase", letterSpacing: 0.4, lineHeight: 1.1 }}>{w.title}</span>
+                  <span style={{ display: "block", fontSize: 13.5, fontWeight: 600, color: colors.textMuted, marginTop: 3 }}>
+                    {w.exerciseIds?.length || 0} exercício(s){w.shuffle ? ` · sorteia ${sumSmartCount(w)}` : " · manual"}
+                  </span>
+                </span>
+              </button>
+
+              <div style={{ position: "absolute", top: "50%", transform: "translateY(-50%)", right: 12, display: "flex", gap: 6 }}>
+                <IconButton
+                  onClick={e => { e.stopPropagation(); toggleShuffle(w); }}
+                  title={w.shuffle ? "Modo inteligente (toque para tornar manual)" : "Modo manual (toque para tornar inteligente)"}
+                  style={w.shuffle ? { background: "rgba(198,241,53,0.45)", borderColor: "rgba(120,160,10,0.3)" } : undefined}
+                >{w.shuffle ? "🔀" : "✋"}</IconButton>
+                <IconButton onClick={() => setEditingWorkout(w)} title="Editar treino">✎</IconButton>
+                <IconButton onClick={() => setPendingDelete(w)} title="Excluir treino" tone="danger">🗑</IconButton>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         <button
           onClick={() => setEditingWorkout("new")}
+          className="gf-press"
           style={{
-            width: "100%", background: "transparent", border: `1.5px dashed ${colors.border}`,
-            borderRadius: radius.lg, padding: "18px 16px", cursor: "pointer",
-            color: colors.babyBlue, fontSize: 26.5, fontWeight: 700,
+            width: "100%", background: "rgba(255,255,255,0.3)", border: `1.5px dashed ${colors.lineStrong}`,
+            borderRadius: radius.lg, padding: "16px", cursor: "pointer", fontFamily: font,
+            color: colors.text, fontSize: 15.5, fontWeight: 700, letterSpacing: 1.2,
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
           }}
-        >+</button>
+        >
+          <span style={{
+            width: 28, height: 28, borderRadius: 28, background: colors.graphite, color: colors.volt,
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18,
+          }}>+</span>
+          NOVO TREINO
+        </button>
       </div>
 
       {editingWorkout && (
@@ -111,8 +125,10 @@ export default function ChooseWorkoutView({ setView }) {
       )}
 
       {pendingDelete && (
-        <ConfirmDeleteOverlay
-          workout={pendingDelete}
+        <ConfirmDialog
+          danger
+          message={<>Excluir o treino <strong>"{pendingDelete.title}"</strong>? Essa ação não pode ser desfeita.</>}
+          confirmLabel="EXCLUIR"
           onCancel={() => setPendingDelete(null)}
           onConfirm={() => deleteWorkout(pendingDelete.id)}
         />
@@ -120,37 +136,3 @@ export default function ChooseWorkoutView({ setView }) {
     </div>
   );
 }
-
-function ConfirmDeleteOverlay({ workout, onCancel, onConfirm }) {
-  return (
-    <div onClick={onCancel} style={{
-      position: "fixed", inset: 0, background: "rgba(2,6,12,0.75)", zIndex: 200,
-      display: "flex", alignItems: "center", justifyContent: "center", padding: 24,
-    }}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: colors.bgElevated, border: `1px solid ${colors.danger}`, borderRadius: radius.lg,
-        padding: 20, maxWidth: 320, width: "100%",
-      }}>
-        <div style={{ fontSize: 16, color: colors.text, marginBottom: 16 }}>
-          Excluir o treino <strong>"{workout.title}"</strong>? Essa ação não pode ser desfeita.
-        </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={onCancel} style={{
-            flex: 1, padding: "10px 0", borderRadius: radius.sm, background: colors.bgInput,
-            border: `1px solid ${colors.border}`, color: colors.textMuted, cursor: "pointer", fontWeight: 700, fontSize: 14.5,
-          }}>CANCELAR</button>
-          <button onClick={onConfirm} style={{
-            flex: 1, padding: "10px 0", borderRadius: radius.sm, background: "rgba(255,93,108,0.15)",
-            border: `1px solid ${colors.danger}`, color: colors.danger, cursor: "pointer", fontWeight: 700, fontSize: 14.5,
-          }}>EXCLUIR</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const iconBtnStyle = {
-  width: 26, height: 26, borderRadius: radius.pill, border: `1px solid ${colors.border}`,
-  background: colors.bgInput, color: colors.textMuted, cursor: "pointer", fontSize: 13,
-  display: "flex", alignItems: "center", justifyContent: "center",
-};

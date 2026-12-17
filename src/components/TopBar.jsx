@@ -1,17 +1,17 @@
-import { colors, radius, font } from "../styles/theme";
+import { colors, font, eyebrow } from "../styles/theme";
+import { IconButton } from "./ui/Primitives";
 
-export default function TopBar({ title, onBack, right }) {
+export default function TopBar({ title, subtitle, onBack, right }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
-      <button onClick={onBack} style={{
-        width: 34, height: 34, borderRadius: radius.pill, border: `1px solid ${colors.border}`,
-        background: colors.bgElevated2, color: colors.babyBlue, cursor: "pointer",
-        fontSize: 19, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-      }}>‹</button>
-      <div style={{
-        fontSize: 18.5, fontWeight: 700, color: colors.text, letterSpacing: 0.5,
-        fontFamily: font, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-      }}>{title}</div>
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+      <IconButton onClick={onBack} size={40} title="Voltar" style={{ fontSize: 22, color: colors.text, paddingBottom: 2 }}>‹</IconButton>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {subtitle && <div style={{ ...eyebrow, fontSize: 11 }}>{subtitle}</div>}
+        <div style={{
+          fontSize: 22, fontWeight: 700, color: colors.text, letterSpacing: 0.8, lineHeight: 1.1,
+          fontFamily: font, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+        }}>{title}</div>
+      </div>
       {right}
     </div>
   );

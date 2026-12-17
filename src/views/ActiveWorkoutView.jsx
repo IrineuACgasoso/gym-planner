@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useData } from "../contexts/useData";
-import { colors, radius, gradients } from "../styles/theme";
-import { Tag, Button, Input } from "../components/ui/Primitives";
+import { colors, radius, gradients, font, glass, eyebrow } from "../styles/theme";
+import { Tag, Button, Input, IconButton, ConfirmDialog } from "../components/ui/Primitives";
 import { rerollSingleExercise } from "../utils/workoutGenerator";
 
 function formatCardioTime(raw) {
@@ -112,95 +112,109 @@ export default function ActiveWorkoutView({ setView }) {
     setView("home");
   }
 
+  const progress = total ? (doneCount / total) * 100 : 0;
+
   return (
     <div>
-      <style>{`
-        @keyframes rollIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-      `}</style>
-
       <div style={{
-        display: "flex", justifyContent: "space-between", alignItems: "flex-start",
-        marginBottom: 6, position: "sticky", top: 0, zIndex: 10, background: colors.bg, padding: "4px 0 10px",
+        position: "sticky", top: "calc(8px + env(safe-area-inset-top))", zIndex: 10, marginBottom: 14,
+        ...glass(true), borderRadius: radius.lg, padding: "14px 16px",
       }}>
-        <div>
-          <div style={{ fontSize: 21.5, fontWeight: 700, color: colors.text }}>{currentWorkout.workoutTitle}</div>
-          <div style={{ fontSize: 13, color: colors.textMuted, marginTop: 2 }}>{doneCount}/{total} concluídos</div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 7, ...eyebrow, fontSize: 11, color: colors.accentText }}>
+              <span style={{ width: 7, height: 7, borderRadius: 7, background: colors.volt, animation: "gfPulse 1.6s infinite" }} />
+              Em andamento
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 700, color: colors.text, lineHeight: 1.1, marginTop: 3, textTransform: "uppercase", letterSpacing: 0.4 }}>
+              {currentWorkout.workoutTitle}
+            </div>
+          </div>
+          <button onClick={() => setConfirmCancel(true)} className="gf-press" style={{
+            background: colors.dangerSoft, border: "1px solid rgba(217,63,69,0.25)", color: colors.danger,
+            fontSize: 12.5, fontWeight: 700, cursor: "pointer", letterSpacing: 0.8, padding: "6px 10px",
+            borderRadius: radius.pill, flexShrink: 0, fontFamily: font,
+          }}>✕ ANULAR TREINO</button>
         </div>
-        <button onClick={() => setConfirmCancel(true)} style={{
-          background: "none", border: "none", color: colors.textFaint, fontSize: 12.5,
-          fontWeight: 700, cursor: "pointer", letterSpacing: 0.5, padding: "6px 0",
-        }}>✕ ANULAR TREINO</button>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12 }}>
+          <div style={{ flex: 1, height: 8, borderRadius: 8, background: "rgba(20,24,31,0.08)", overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${progress}%`, background: gradients.volt, borderRadius: 8, transition: "width .35s ease" }} />
+          </div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: colors.text, whiteSpace: "nowrap" }}>
+            {doneCount}/{total} <span style={{ color: colors.textMuted, fontWeight: 600 }}>concluídos</span>
+          </div>
+        </div>
       </div>
 
       {confirmCancel && (
-        <div style={{
-          background: colors.bgElevated, border: `1px solid ${colors.danger}`, borderRadius: radius.lg,
-          padding: 14, marginBottom: 14,
-        }}>
-          <div style={{ fontSize: 15.5, color: colors.text, marginBottom: 12 }}>
-            Anular este treino? Todo o progresso preenchido será perdido e nada será salvo no calendário.
-          </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <Button variant="ghost" onClick={() => setConfirmCancel(false)} style={{ flex: 1 }}>VOLTAR</Button>
-            <Button variant="danger" onClick={handleCancel} style={{ flex: 1 }}>SIM, ANULAR</Button>
-          </div>
-        </div>
+        <ConfirmDialog
+          danger
+          message="Anular este treino? Todo o progresso preenchido será perdido e nada será salvo no calendário."
+          cancelLabel="VOLTAR"
+          confirmLabel="SIM, ANULAR"
+          onCancel={() => setConfirmCancel(false)}
+          onConfirm={handleCancel}
+        />
       )}
 
       {confirmFinish && (
-        <div style={{
-          background: colors.bgElevated, border: `1px solid ${colors.accent}`, borderRadius: radius.lg,
-          padding: 14, marginBottom: 14,
-        }}>
-          <div style={{ fontSize: 15.5, color: colors.text, marginBottom: 12 }}>
-            Ainda faltam {total - doneCount} exercício(s) sem marcar como concluído. Finalizar mesmo assim?
-          </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <Button variant="ghost" onClick={() => setConfirmFinish(false)} style={{ flex: 1 }}>VOLTAR</Button>
-            <Button onClick={handleConfirmFinishAnyway} style={{ flex: 1 }}>SIM, FINALIZAR</Button>
-          </div>
-        </div>
+        <ConfirmDialog
+          message={`Ainda faltam ${total - doneCount} exercício(s) sem marcar como concluído. Finalizar mesmo assim?`}
+          cancelLabel="VOLTAR"
+          confirmLabel="SIM, FINALIZAR"
+          onCancel={() => setConfirmFinish(false)}
+          onConfirm={handleConfirmFinishAnyway}
+        />
       )}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 100 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 110 }}>
         {currentWorkout.exercises.map((ex, idx) => {
           const isOpen = openIdx === idx && !ex.done;
           return (
             <div key={idx} style={{
-              background: colors.bgElevated, border: `1.5px solid ${ex.done ? colors.success : isOpen ? colors.accent : colors.border}`,
-              borderRadius: radius.lg, opacity: ex.done ? 0.55 : 1,
-              animation: `rollIn .35s ease ${idx * 0.06}s both`,
+              ...(isOpen ? glass(true) : glass()),
+              borderRadius: radius.lg,
+              border: ex.done
+                ? "1px solid rgba(31,157,92,0.35)"
+                : isOpen ? "1.5px solid rgba(20,24,31,0.55)" : `1px solid ${colors.glassBorder}`,
+              background: ex.done ? "rgba(255,255,255,0.32)" : isOpen ? colors.glassStrong : colors.glass,
+              opacity: ex.done ? 0.7 : 1,
+              animation: `gfRise .35s ease ${idx * 0.05}s both`,
+              transition: "background .2s, border-color .2s",
             }}>
               <div
                 onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-                style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", cursor: "pointer" }}
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 14px 14px 16px", cursor: "pointer" }}
               >
                 <input
                   type="checkbox"
+                  className="gf-check"
                   checked={ex.done}
                   onClick={e => e.stopPropagation()}
                   onChange={e => toggleDone(idx, e.target.checked)}
-                  style={{ width: 22, height: 22, accentColor: colors.accent, flexShrink: 0, borderRadius: "50%" }}
+                  style={{ width: 26, height: 26 }}
                 />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 17.5, fontWeight: 700, color: colors.text, textDecoration: ex.done ? "line-through" : "none" }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{
+                    fontSize: 18, fontWeight: 700, color: colors.text, lineHeight: 1.15,
+                    textDecoration: ex.done ? "line-through" : "none",
+                  }}>
                     {ex.name}
                   </div>
                   {isOpen && (
-                    <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 5 }}>
+                    <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
                       <Tag tone="muted">{ex.grupo}</Tag>
                       {ex.subgrupos?.map(s => <Tag key={s}>{s}</Tag>)}
                     </div>
                   )}
                 </div>
                 {isOpen && !ex.done && (
-                  <button onClick={e => { e.stopPropagation(); handleReroll(idx); }} title="Sortear outro exercício"
-                    style={{
-                      background: colors.bgInput, border: `1px solid ${colors.border}`, color: colors.babyBlue,
-                      width: 28, height: 28, borderRadius: radius.pill, cursor: "pointer", fontSize: 14.5, flexShrink: 0,
-                    }}>🔀</button>
+                  <IconButton onClick={e => { e.stopPropagation(); handleReroll(idx); }} title="Sortear outro exercício" size={32}>🔀</IconButton>
                 )}
-                <span style={{ color: colors.textFaint, fontSize: 14.5, transform: isOpen ? "rotate(90deg)" : "none", transition: "transform .15s" }}>›</span>
+                <span style={{
+                  color: colors.textMuted, fontSize: 20, fontWeight: 700, lineHeight: 1,
+                  transform: isOpen ? "rotate(90deg)" : "none", transition: "transform .2s",
+                }}>›</span>
               </div>
 
               {isOpen && (
@@ -219,22 +233,29 @@ export default function ActiveWorkoutView({ setView }) {
                     </div>
                   ) : (
                     <div>
+                      <div style={{ display: "flex", gap: 8, padding: "0 0 6px", ...eyebrow, fontSize: 10.5 }}>
+                        <span style={{ width: 28, textAlign: "center" }}>#</span>
+                        <span style={{ flex: 1 }}>Reps</span>
+                        <span style={{ flex: 1 }}>Peso (kg)</span>
+                        <span style={{ width: 32 }} />
+                      </div>
                       {ex.sets.map((s, si) => (
-                        <div key={si} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
-                          <span style={{ fontSize: 13, color: colors.textFaint, width: 16 }}>{si + 1}</span>
+                        <div key={si} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 7 }}>
+                          <span style={{
+                            width: 28, height: 28, borderRadius: 28, flexShrink: 0, background: colors.graphite, color: colors.volt,
+                            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700,
+                          }}>{si + 1}</span>
                           <Field label="Reps" value={s.reps} onChange={v => patchSet(idx, si, { reps: v })} small
                             onFocus={e => (lastFocusedRef.current = e.target)} />
                           <Field label="Peso (kg)" value={s.peso} onChange={v => patchSet(idx, si, { peso: v })} small
                             onFocus={e => (lastFocusedRef.current = e.target)} />
-                          <button onClick={() => deleteSet(idx, si)} title="Excluir série" style={{
-                            background: "none", border: "none", color: colors.danger, cursor: "pointer",
-                            fontSize: 18, padding: "4px 6px", lineHeight: 1,
-                          }}>🗑</button>
+                          <IconButton onClick={() => deleteSet(idx, si)} title="Excluir série" tone="danger" size={32}>🗑</IconButton>
                         </div>
                       ))}
-                      <button onClick={() => addSet(idx)} style={{
-                        background: "none", border: "none", color: colors.babyBlue, fontSize: 14,
-                        fontWeight: 700, cursor: "pointer", padding: "4px 0",
+                      <button onClick={() => addSet(idx)} className="gf-press" style={{
+                        width: "100%", marginTop: 4, background: "rgba(255,255,255,0.35)",
+                        border: `1.5px dashed ${colors.lineStrong}`, borderRadius: radius.sm, color: colors.text,
+                        fontSize: 14, fontWeight: 700, letterSpacing: 1, cursor: "pointer", padding: "9px 0", fontFamily: font,
                       }}>+ ADICIONAR SÉRIE</button>
                     </div>
                   )}
@@ -247,13 +268,12 @@ export default function ActiveWorkoutView({ setView }) {
 
       <div style={{
         position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)",
-        width: "100%", maxWidth: 560, padding: "16px 14px 20px",
-        background: `linear-gradient(180deg, transparent, ${colors.bg} 35%)`, zIndex: 60,
+        width: "100%", maxWidth: 560, padding: "14px 14px calc(16px + env(safe-area-inset-bottom))", zIndex: 60,
+        background: "linear-gradient(180deg, rgba(227,230,234,0) 0%, rgba(227,230,234,0.85) 45%)",
       }}>
-        <button onClick={handleFinish} style={{
-          width: "100%", padding: "16px 0", borderRadius: radius.md, border: "none", cursor: "pointer",
-          background: gradients.primary, color: "#03101F", fontWeight: 700, fontSize: 17, letterSpacing: 1,
-        }}>✔ FINALIZAR TREINO</button>
+        <Button variant="primary" onClick={handleFinish} style={{
+          width: "100%", padding: "17px 0", fontSize: 18, letterSpacing: 1.4, borderRadius: radius.lg,
+        }}>✔ FINALIZAR TREINO</Button>
       </div>
     </div>
   );
@@ -265,10 +285,10 @@ function Field({ label, value, onChange, small, mask, onFocus }) {
     onChange(v);
   }
   return (
-    <div style={{ flex: 1 }}>
-      {!small && <div style={{ fontSize: 12, color: colors.textFaint, marginBottom: 3 }}>{label}</div>}
+    <div style={{ flex: 1, minWidth: 0 }}>
+      {!small && <div style={{ ...eyebrow, fontSize: 10.5, letterSpacing: 1, marginBottom: 4 }}>{label}</div>}
       <Input placeholder={label} value={value} onChange={handleChange} onFocus={onFocus}
-        inputMode={mask === "time" ? "numeric" : "decimal"} style={{ padding: "8px 10px", fontSize: 15.5 }} />
+        inputMode={mask === "time" ? "numeric" : "decimal"} style={{ padding: "9px 10px", fontSize: 17, textAlign: "center" }} />
     </div>
   );
 }

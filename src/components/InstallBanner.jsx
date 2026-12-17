@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { colors, radius, gradients, shadows, font } from "../styles/theme";
+import { colors, radius, font, glass } from "../styles/theme";
+import { Button, IconButton } from "./ui/Primitives";
 
 function isIos() {
   return /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
@@ -41,27 +42,25 @@ export default function InstallBanner() {
 
   return (
     <div style={{
-      position: "fixed", bottom: 20, left: "50%", transform: "translateX(-50%)",
-      width: "calc(100% - 24px)", maxWidth: 528, zIndex: 95,
-      background: colors.bgElevated2, border: `1px solid ${colors.accent}`, borderRadius: radius.lg,
-      padding: 12, display: "flex", alignItems: "center", gap: 10, boxShadow: shadows.glow, fontFamily: font,
+      position: "fixed", bottom: "calc(16px + env(safe-area-inset-bottom))", left: "50%", transform: "translateX(-50%)",
+      width: "calc(100% - 24px)", maxWidth: 528, zIndex: 95, ...glass(true), borderRadius: radius.lg,
+      padding: 12, display: "flex", alignItems: "center", gap: 12, fontFamily: font,
+      animation: "gfSheet .3s ease both",
     }}>
-      <div style={{ fontSize: 26.5 }}>📲</div>
+      <div style={{
+        width: 42, height: 42, borderRadius: radius.md, background: colors.graphite, flexShrink: 0,
+        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22,
+      }}>📲</div>
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: colors.text }}>Instale o GymFlow</div>
-        <div style={{ fontSize: 12.5, color: colors.textMuted, marginTop: 1 }}>
+        <div style={{ fontSize: 16, fontWeight: 700, color: colors.text }}>Instale o GymFlow</div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: colors.textMuted, marginTop: 1 }}>
           {showIosHint ? "Toque em Compartilhar → \"Adicionar à Tela de Início\"" : "Use como app, sem precisar do navegador."}
         </div>
       </div>
       {!showIosHint && (
-        <button onClick={handleInstall} style={{
-          background: gradients.primary, border: "none", color: "#03101F", fontWeight: 700,
-          fontSize: 13, padding: "8px 12px", borderRadius: radius.sm, cursor: "pointer", fontFamily: font,
-        }}>INSTALAR</button>
+        <Button variant="volt" onClick={handleInstall} style={{ padding: "8px 12px", fontSize: 13.5 }}>INSTALAR</Button>
       )}
-      <button onClick={dismiss} style={{
-        background: "none", border: "none", color: colors.textFaint, fontSize: 19, cursor: "pointer", padding: 4,
-      }}>✕</button>
+      <IconButton onClick={dismiss} size={28} title="Fechar">✕</IconButton>
     </div>
   );
 }

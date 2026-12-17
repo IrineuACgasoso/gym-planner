@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useData } from "../contexts/useData";
-import { colors } from "../styles/theme";
-import { Button, Input, Overlay } from "./ui/Primitives";
+import { colors, radius } from "../styles/theme";
+import { Button, Input, Overlay, SectionLabel } from "./ui/Primitives";
 import { uid } from "../utils/uid";
 import { getSubgroupsInPool } from "../utils/workoutGenerator";
 import ExercisePicker from "./ExercisePicker";
@@ -49,25 +49,26 @@ export default function WorkoutEditor({ workout, onCancel, onSave }) {
         <Input placeholder="Título do treino (ex: Peito, Costas, Full Body)" value={title} onChange={e => setTitle(e.target.value)} autoFocus />
       </div>
 
-      <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, cursor: "pointer" }}>
-        <input type="checkbox" checked={shuffle} onChange={e => setShuffle(e.target.checked)} style={{ width: 18, height: 18, accentColor: colors.accent }} />
-        <span style={{ fontSize: 15, color: colors.text }}>🔀 Sortear exercícios automaticamente (modo inteligente)</span>
+      <label style={{
+        display: "flex", alignItems: "center", gap: 12, marginBottom: 14, cursor: "pointer",
+        background: "rgba(255,255,255,0.45)", border: `1px solid ${colors.glassBorder}`, borderRadius: radius.md, padding: "12px 14px",
+      }}>
+        <span style={{ fontSize: 15.5, fontWeight: 600, color: colors.text, flex: 1, lineHeight: 1.25 }}>🔀 Sortear exercícios automaticamente (modo inteligente)</span>
+        <input type="checkbox" className="gf-switch" checked={shuffle} onChange={e => setShuffle(e.target.checked)} />
       </label>
 
       {shuffle && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 13, color: colors.textFaint, marginBottom: 6 }}>
-            QUANTOS EXERCÍCIOS DE CADA SUBGRUPO
-          </div>
+          <SectionLabel>Quantos exercícios de cada subgrupo</SectionLabel>
           {!subgroupsInPool.length && (
-            <div style={{ fontSize: 14, color: colors.textMuted, marginBottom: 8 }}>
+            <div style={{ fontSize: 14.5, fontWeight: 500, color: colors.textMuted, marginBottom: 8 }}>
               Selecione exercícios com subgrupo no pool abaixo para configurar.
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {subgroupsInPool.map(sg => (
               <div key={sg} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 14.5, color: colors.text, flex: 1 }}>{sg}</span>
+                <span style={{ fontSize: 15.5, fontWeight: 600, color: colors.text, flex: 1 }}>{sg}</span>
                 <Input type="number" min={0} value={countFor(sg)} onChange={e => setCountFor(sg, e.target.value)}
                   style={{ width: 64, padding: "7px 8px", fontSize: 15, textAlign: "center" }} />
               </div>
@@ -75,7 +76,7 @@ export default function WorkoutEditor({ workout, onCancel, onSave }) {
           </div>
           {hasFreePool && (
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-              <span style={{ fontSize: 14.5, color: colors.text, flex: 1 }}>Sem subgrupo (ex: Cardio)</span>
+              <span style={{ fontSize: 15.5, fontWeight: 600, color: colors.text, flex: 1 }}>Sem subgrupo (ex: Cardio)</span>
               <Input type="number" min={0} value={freeCount} onChange={e => setFreeCount(Math.max(0, Number(e.target.value) || 0))}
                 style={{ width: 64, padding: "7px 8px", fontSize: 15, textAlign: "center" }} />
             </div>
@@ -83,12 +84,10 @@ export default function WorkoutEditor({ workout, onCancel, onSave }) {
         </div>
       )}
 
-      <div style={{ fontSize: 13, color: colors.textFaint, marginBottom: 6, marginTop: 4 }}>
-        SELECIONE OS EXERCÍCIOS DO POOL ({exerciseIds.length} selecionados)
-      </div>
+      <SectionLabel style={{ marginTop: 6 }}>Selecione os exercícios do pool ({exerciseIds.length} selecionados)</SectionLabel>
       <ExercisePicker selectedIds={exerciseIds} onChange={setExerciseIds} />
 
-      <Button onClick={handleSave} style={{ width: "100%", marginTop: 16 }} disabled={!title.trim() || !exerciseIds.length}>
+      <Button onClick={handleSave} style={{ width: "100%", marginTop: 18, padding: "14px 18px" }} disabled={!title.trim() || !exerciseIds.length}>
         SALVAR TREINO
       </Button>
     </Overlay>

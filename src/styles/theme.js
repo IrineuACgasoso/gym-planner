@@ -1,47 +1,81 @@
-// Paleta "Deep Navy / Baby Blue" — futurista, confortável para uso noturno.
+// Paleta "Frosted Iron" — cinza claro de academia, superfícies de vidro fosco,
+// grafite para ações fortes e verde-volt como cor de energia.
 export const colors = {
-  // Fundos (do mais escuro ao mais elevado)
-  bg: "#040B14",          // fundo principal, quase preto-azulado
-  bgElevated: "#081221",  // cards, headers
-  bgElevated2: "#0C1B30", // cards elevados / hover
-  bgInput: "#0A1526",
+  // Fundo
+  bg: "#E3E6EA",
+  bgDeep: "#D3D8DE",
 
-  border: "#132238",
-  borderSoft: "#0D1A2C",
+  // Vidro (superfícies)
+  glass: "rgba(255,255,255,0.52)",        // cards principais
+  glassStrong: "rgba(255,255,255,0.78)",  // overlays, menus, barras fixas
+  glassSoft: "rgba(255,255,255,0.32)",    // itens de lista, áreas internas
+  glassBorder: "rgba(255,255,255,0.85)",  // borda "luz" do vidro
+  input: "rgba(255,255,255,0.62)",
 
-  // Acentos — do azul bebê (claro) ao azul profundo
-  babyBlue: "#7FD4FF",
-  accent: "#3FA9F5",       // ação primária
-  accentSoft: "#1E6FB8",
-  accentDeep: "#0B3D91",
-  cyan: "#5EEBFF",         // destaque secundário / glow
+  // Linhas
+  line: "rgba(22,27,34,0.08)",
+  lineStrong: "rgba(22,27,34,0.16)",
+
+  // Ação forte / destaque
+  graphite: "#1B1F26",
+  graphiteSoft: "#2B313B",
+  volt: "#C6F135",          // energia (sobre grafite)
+  voltSoft: "rgba(198,241,53,0.28)",
+  accentText: "#4F7300",    // verde legível sobre fundo claro
 
   // Texto
-  text: "#E7F3FC",
-  textMuted: "#7B93AC",
-  textFaint: "#3E5670",
+  text: "#14181F",
+  textMuted: "#5A6370",
+  textFaint: "#848D9A",
+  onDark: "#F4F6F8",
 
   // Estados
-  success: "#3FE0A5",
-  danger: "#FF5D6C",
-  warning: "#FFC24B",
-
-  // Grupos musculares (para tags visuais)
-  tagBg: "#0E2038",
-  tagBorder: "#1B3A5C",
+  success: "#1F9D5C",
+  successSoft: "rgba(31,157,92,0.12)",
+  danger: "#D93F45",
+  dangerSoft: "rgba(217,63,69,0.10)",
+  warning: "#E09B12",
 };
 
-export const font = "'Rajdhani', sans-serif";
+export const font = "'Rajdhani', 'Segoe UI', sans-serif";
+
+export const blur = "blur(18px) saturate(165%)";
 
 export const shadows = {
-  glow: "0 0 24px rgba(63,169,245,0.25)",
-  card: "0 4px 18px rgba(0,0,0,0.35)",
+  glass: "0 8px 28px rgba(28,36,48,0.10), inset 0 1px 0 rgba(255,255,255,0.9)",
+  float: "0 18px 50px rgba(28,36,48,0.20), inset 0 1px 0 rgba(255,255,255,0.9)",
+  soft: "0 2px 10px rgba(28,36,48,0.06)",
+  press: "0 10px 24px rgba(20,24,31,0.28), inset 0 1px 0 rgba(255,255,255,0.12)",
+  volt: "0 0 0 3px rgba(198,241,53,0.35)",
 };
 
 export const gradients = {
-  primary: "linear-gradient(135deg, #7FD4FF 0%, #3FA9F5 45%, #0B3D91 100%)",
-  header: "linear-gradient(180deg, #081221 0%, #040B14 100%)",
-  progress: "linear-gradient(90deg, #3FA9F5, #5EEBFF)",
+  page: [
+    "radial-gradient(55% 40% at 100% 0%, rgba(198,241,53,0.32) 0%, transparent 70%)",
+    "radial-gradient(50% 35% at 0% 30%, rgba(255,255,255,0.95) 0%, transparent 70%)",
+    "radial-gradient(45% 30% at 0% 75%, rgba(140,152,170,0.35) 0%, transparent 70%)",
+    "radial-gradient(70% 50% at 100% 100%, rgba(130,143,162,0.55) 0%, transparent 70%)",
+    "linear-gradient(180deg, #ECEEF1 0%, #E1E4E8 55%, #D7DBE0 100%)",
+  ].join(", "),
+  graphite: "linear-gradient(160deg, #2E343E 0%, #1B1F26 60%, #111419 100%)",
+  volt: "linear-gradient(90deg, #A9DB1F 0%, #C6F135 100%)",
+  sheen: "linear-gradient(135deg, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0.15) 100%)",
 };
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 };
+export const radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 };
+
+// Superfície de vidro fosco. `strong` = mais opaco (overlays, barras fixas).
+export function glass(strong = false) {
+  return {
+    background: strong ? colors.glassStrong : colors.glass,
+    backdropFilter: blur,
+    WebkitBackdropFilter: blur,
+    border: `1px solid ${colors.glassBorder}`,
+    boxShadow: strong ? shadows.float : shadows.glass,
+  };
+}
+
+// Label pequena em caixa alta, estilo "placar de academia".
+export const eyebrow = {
+  fontSize: 12, fontWeight: 700, letterSpacing: 1.6, textTransform: "uppercase", color: "#6E7784",
+};

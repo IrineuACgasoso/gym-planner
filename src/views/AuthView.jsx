@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "../contexts/useAuth";
-import { colors, font, gradients, radius, shadows } from "../styles/theme";
-import { Input, Button } from "../components/ui/Primitives";
+import { colors, font, radius, glass } from "../styles/theme";
+import { Input, Button, Segmented } from "../components/ui/Primitives";
+import { Logo, GlobalStyle } from "../components/ui/Brand";
 
 export default function AuthView() {
   const { login, signup, error, setError } = useAuth();
@@ -21,37 +22,28 @@ export default function AuthView() {
 
   return (
     <div style={{
-      minHeight: "100vh", background: colors.bg, display: "flex", flexDirection: "column",
+      minHeight: "100vh", display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center", padding: 24, fontFamily: font,
     }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');`}</style>
+      <GlobalStyle />
 
-      <div style={{ textAlign: "center", marginBottom: 30 }}>
-        <div style={{
-          fontSize: 36, fontWeight: 700, letterSpacing: 5,
-          backgroundImage: gradients.primary, WebkitBackgroundClip: "text", backgroundClip: "text",
-          color: "transparent", filter: `drop-shadow(0 0 14px rgba(63,169,245,0.35))`,
-        }}>⚡ GYMFLOW</div>
-        <div style={{ fontSize: 13, color: colors.textFaint, letterSpacing: 2, marginTop: 6 }}>
+      <div style={{ textAlign: "center", marginBottom: 28, animation: "gfRise .4s ease both" }}>
+        <Logo size={34} />
+        <div style={{ fontSize: 13, fontWeight: 700, color: colors.textMuted, letterSpacing: 2.4, marginTop: 12 }}>
           SEU GESTOR DE TREINOS PESSOAL
         </div>
       </div>
 
       <form onSubmit={handleSubmit} style={{
-        width: "100%", maxWidth: 360, background: colors.bgElevated,
-        border: `1px solid ${colors.border}`, borderRadius: radius.xl, padding: 24,
-        boxShadow: shadows.card,
+        width: "100%", maxWidth: 380, ...glass(), borderRadius: radius.xl, padding: 22,
+        animation: "gfRise .4s ease .08s both",
       }}>
-        <div style={{ display: "flex", marginBottom: 20, background: colors.bgInput, borderRadius: radius.pill, padding: 3 }}>
-          {["login", "signup"].map(m => (
-            <button key={m} type="button" onClick={() => { setMode(m); setError(null); }} style={{
-              flex: 1, padding: "9px 0", borderRadius: radius.pill, border: "none", cursor: "pointer",
-              fontFamily: font, fontWeight: 700, fontSize: 14.5, letterSpacing: 0.8,
-              background: mode === m ? gradients.primary : "transparent",
-              color: mode === m ? "#03101F" : colors.textMuted,
-            }}>{m === "login" ? "ENTRAR" : "CRIAR CONTA"}</button>
-          ))}
-        </div>
+        <Segmented
+          value={mode}
+          onChange={m => { setMode(m); setError(null); }}
+          options={[["login", "ENTRAR"], ["signup", "CRIAR CONTA"]]}
+          style={{ marginBottom: 20 }}
+        />
 
         {mode === "signup" && (
           <div style={{ marginBottom: 12 }}>
@@ -66,10 +58,13 @@ export default function AuthView() {
         </div>
 
         {error && (
-          <div style={{ color: colors.danger, fontSize: 15, marginBottom: 14, textAlign: "center" }}>{error}</div>
+          <div style={{
+            color: colors.danger, fontSize: 15, fontWeight: 600, marginBottom: 14, textAlign: "center",
+            background: colors.dangerSoft, borderRadius: radius.sm, padding: "8px 10px",
+          }}>{error}</div>
         )}
 
-        <Button type="submit" disabled={busy} style={{ width: "100%" }}>
+        <Button type="submit" disabled={busy} style={{ width: "100%", padding: "14px 18px", fontSize: 16.5 }}>
           {busy ? "AGUARDE..." : mode === "login" ? "ENTRAR" : "CRIAR CONTA E ENTRAR"}
         </Button>
       </form>

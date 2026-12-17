@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useAuth } from "./contexts/useAuth";
 import { DataProvider } from "./contexts/DataContext";
 import { useData } from "./contexts/useData";
-import { colors, font } from "./styles/theme";
+import { colors, font, gradients } from "./styles/theme";
+import { Logo, GlobalStyle } from "./components/ui/Brand";
 
 import AuthView from "./views/AuthView";
 import HomeView from "./views/HomeView";
@@ -19,10 +20,13 @@ function AppShell() {
   if (loading) return <LoadingScreen />;
 
   return (
-    <div style={{ background: colors.bg, minHeight: "100vh", fontFamily: font, color: colors.text }}>
+    <div style={{ minHeight: "100vh", fontFamily: font, color: colors.text }}>
       <GlobalStyle />
 
-      <div style={{ maxWidth: 560, margin: "0 auto", minHeight: "100vh", padding: "18px 16px 24px" }}>
+      <div key={view} style={{
+        maxWidth: 560, margin: "0 auto", minHeight: "100vh",
+        padding: "calc(18px + env(safe-area-inset-top)) 16px 24px", animation: "gfFade .25s ease both",
+      }}>
         {view === "home" && <HomeView setView={setView} />}
         {view === "chooseWorkout" && <ChooseWorkoutView setView={setView} />}
         {view === "workout" && <ActiveWorkoutView setView={setView} />}
@@ -38,32 +42,15 @@ function AppShell() {
 function LoadingScreen() {
   return (
     <div style={{
-      background: colors.bg, height: "100vh", display: "flex", flexDirection: "column",
-      alignItems: "center", justifyContent: "center", gap: 14, fontFamily: font,
+      height: "100vh", display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center", gap: 18, fontFamily: font,
     }}>
       <GlobalStyle />
-      <div style={{
-        fontSize: 36, fontWeight: 700, letterSpacing: 5,
-        backgroundImage: "linear-gradient(135deg, #7FD4FF 0%, #3FA9F5 45%, #0B3D91 100%)",
-        WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent",
-      }}>⚡ GYMFLOW</div>
-      <div style={{ fontSize: 13, color: colors.textFaint, letterSpacing: 2 }}>CARREGANDO...</div>
+      <Logo />
+      <div style={{ width: 120, height: 4, borderRadius: 4, background: "rgba(20,24,31,0.08)", overflow: "hidden" }}>
+        <div style={{ width: "40%", height: "100%", borderRadius: 4, background: gradients.volt, animation: "gfLoad 1.1s ease-in-out infinite" }} />
+      </div>
     </div>
-  );
-}
-
-function GlobalStyle() {
-  return (
-    <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      ::-webkit-scrollbar { width: 3px; }
-      ::-webkit-scrollbar-thumb { background: ${colors.border}; border-radius: 2px; }
-      input, select, button { outline: none; font-family: ${font}; }
-      input::placeholder { color: ${colors.textFaint}; }
-      select option { background: ${colors.bgInput}; color: ${colors.text}; }
-      body { background: ${colors.bg}; }
-    `}</style>
   );
 }
 

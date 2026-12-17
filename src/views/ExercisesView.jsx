@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useData } from "../contexts/useData";
-import { colors, radius } from "../styles/theme";
-import { Card, Tag, Button, Input, Select, Overlay, EmptyState } from "../components/ui/Primitives";
+import { colors, radius, font } from "../styles/theme";
+import { Card, Tag, Button, Input, Select, Overlay, EmptyState, IconButton, SectionLabel } from "../components/ui/Primitives";
 import TopBar from "../components/TopBar";
 import { MUSCLE_GROUPS, SUBGROUPS_BY_GROUP, sortByGroup } from "../data/exerciseSeed";
 
@@ -22,8 +22,9 @@ export default function ExercisesView({ setView }) {
     <div>
       <TopBar
         title="BANCO DE EXERCÍCIOS"
+        subtitle={`${filtered.length} exercício(s)`}
         onBack={() => setView("home")}
-        right={<Button onClick={() => setShowNew(true)} style={{ padding: "8px 14px", fontSize: 14.5 }}>+ NOVO</Button>}
+        right={<Button onClick={() => setShowNew(true)} style={{ padding: "9px 14px", fontSize: 14.5 }}>+ NOVO</Button>}
       />
 
       <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
@@ -38,10 +39,10 @@ export default function ExercisesView({ setView }) {
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {filtered.map(e => (
-          <Card key={e.id} style={{ padding: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 17, fontWeight: 700, color: colors.text }}>{e.name}</div>
+          <Card key={e.id} variant="soft" style={{ padding: "12px 12px 12px 14px", borderRadius: radius.md }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 17.5, fontWeight: 700, color: colors.text, lineHeight: 1.15 }}>{e.name}</div>
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
                   <Tag tone="muted">{e.grupo}</Tag>
                   {e.subgrupos?.map(s => <Tag key={s}>{s}</Tag>)}
@@ -50,8 +51,8 @@ export default function ExercisesView({ setView }) {
               </div>
               {e.custom && (
                 <div style={{ display: "flex", gap: 6 }}>
-                  <Button variant="ghost" onClick={() => setEditing(e)} style={{ padding: "6px 9px", fontSize: 13 }}>✎</Button>
-                  <Button variant="danger" onClick={() => { if (confirm(`Excluir "${e.name}"?`)) removeExercise(e.id); }} style={{ padding: "6px 9px", fontSize: 13 }}>🗑</Button>
+                  <IconButton onClick={() => setEditing(e)} title="Editar">✎</IconButton>
+                  <IconButton tone="danger" onClick={() => { if (confirm(`Excluir "${e.name}"?`)) removeExercise(e.id); }} title="Excluir">🗑</IconButton>
                 </div>
               )}
             </div>
@@ -105,30 +106,32 @@ function ExerciseForm({ exercise, onClose, onSave }) {
   return (
     <Overlay title={exercise ? "Editar Exercício" : "Novo Exercício"} onClose={onClose} size="lg">
       <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 13, color: colors.textFaint, marginBottom: 4 }}>Nome</div>
+        <SectionLabel style={{ marginBottom: 5 }}>Nome</SectionLabel>
         <Input placeholder="Ex: Crucifixo na Polia" value={name} onChange={e => setName(e.target.value)} autoFocus />
       </div>
 
       <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 13, color: colors.textFaint, marginBottom: 4 }}>Grupo Muscular</div>
+        <SectionLabel style={{ marginBottom: 5 }}>Grupo Muscular</SectionLabel>
         <Select value={grupo} onChange={e => { setGrupo(e.target.value); setSubgrupos([]); setExtraSubgroups([]); }}>
           {MUSCLE_GROUPS.map(g => <option key={g}>{g}</option>)}
         </Select>
       </div>
 
       <div style={{ marginBottom: 6 }}>
-        <div style={{ fontSize: 13, color: colors.textFaint, marginBottom: 6 }}>
-          Subgrupo(s) — deixe vazio se não for necessário garantir cobertura
+        <SectionLabel style={{ marginBottom: 2 }}>Subgrupo(s)</SectionLabel>
+        <div style={{ fontSize: 13.5, fontWeight: 500, color: colors.textMuted, marginBottom: 8 }}>
+          Deixe vazio se não for necessário garantir cobertura
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
           {availableSubgroups.map(s => {
             const active = subgrupos.includes(s);
             return (
               <button key={s} type="button" onClick={() => toggleSub(s)} style={{
-                background: active ? colors.tagBg : colors.bgInput,
-                border: `1px solid ${active ? colors.accent : colors.border}`,
-                color: active ? colors.babyBlue : colors.textMuted,
-                padding: "6px 11px", borderRadius: radius.pill, fontSize: 14, cursor: "pointer",
+                background: active ? colors.graphite : "rgba(255,255,255,0.55)",
+                border: `1px solid ${active ? "#0E1115" : colors.lineStrong}`,
+                color: active ? colors.volt : colors.textMuted,
+                padding: "6px 12px", borderRadius: radius.pill, fontSize: 14.5, fontWeight: 700, cursor: "pointer",
+                fontFamily: font, transition: "background .15s, color .15s",
               }}>{s}</button>
             );
           })}
@@ -147,15 +150,15 @@ function ExerciseForm({ exercise, onClose, onSave }) {
             </div>
           ) : (
             <button type="button" onClick={() => setAddingSub(true)} title="Adicionar subgrupo" style={{
-              background: colors.bgInput, border: `1px dashed ${colors.border}`, color: colors.babyBlue,
-              width: 28, height: 28, borderRadius: radius.pill, cursor: "pointer", fontSize: 18, fontWeight: 700,
+              background: "rgba(255,255,255,0.4)", border: `1.5px dashed ${colors.lineStrong}`, color: colors.text,
+              width: 30, height: 30, borderRadius: radius.pill, cursor: "pointer", fontSize: 18, fontWeight: 700,
               display: "flex", alignItems: "center", justifyContent: "center",
             }}>+</button>
           )}
         </div>
       </div>
 
-      <Button onClick={handleSave} style={{ width: "100%", marginTop: 16 }} disabled={!name.trim()}>SALVAR</Button>
+      <Button onClick={handleSave} style={{ width: "100%", marginTop: 18, padding: "14px 18px" }} disabled={!name.trim()}>SALVAR</Button>
     </Overlay>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { colors, radius } from "../../styles/theme";
+import { colors, radius, gradients } from "../../styles/theme";
+import { IconButton } from "./Primitives";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
@@ -35,16 +36,16 @@ export default function Calendar({ markedDates, onSelectDate, selectedDate }) {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <button onClick={() => shiftMonth(-1)} style={navBtn}>‹</button>
-        <div style={{ fontSize: 17, fontWeight: 700, color: colors.text, letterSpacing: 0.5 }}>
+        <IconButton onClick={() => shiftMonth(-1)} size={34} title="Mês anterior" style={{ fontSize: 20, color: colors.text }}>‹</IconButton>
+        <div style={{ fontSize: 19, fontWeight: 700, color: colors.text, letterSpacing: 1, textTransform: "uppercase" }}>
           {MONTHS[month]} {year}
         </div>
-        <button onClick={() => shiftMonth(1)} style={navBtn}>›</button>
+        <IconButton onClick={() => shiftMonth(1)} size={34} title="Próximo mês" style={{ fontSize: 20, color: colors.text }}>›</IconButton>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 3, marginBottom: 4 }}>
         {WEEKDAYS.map((w, i) => (
-          <div key={i} style={{ textAlign: "center", fontSize: 12, color: colors.textFaint, fontWeight: 700 }}>{w}</div>
+          <div key={i} style={{ textAlign: "center", fontSize: 12, color: colors.textFaint, fontWeight: 700, letterSpacing: 1 }}>{w}</div>
         ))}
       </div>
 
@@ -61,8 +62,10 @@ export default function Calendar({ markedDates, onSelectDate, selectedDate }) {
 
           return (
             <button key={i} onClick={() => onSelectDate(str)} style={{
-              minHeight: 46, borderRadius: radius.sm, border: `1px solid ${isSelected ? colors.accent : "transparent"}`,
-              background: isSelected ? colors.tagBg : marked ? colors.bgElevated2 : "transparent",
+              minHeight: 48, borderRadius: radius.sm,
+              border: isSelected ? "1px solid #0E1115" : isToday ? `1.5px solid ${colors.lineStrong}` : "1px solid transparent",
+              background: isSelected ? gradients.graphite : marked ? "rgba(198,241,53,0.28)" : "transparent",
+              boxShadow: isSelected ? "0 6px 14px rgba(20,24,31,0.25)" : "none",
               cursor: "pointer", padding: "5px 2px 6px", boxSizing: "border-box",
               display: "flex", flexDirection: "column", alignItems: "center",
               justifyContent: marked ? "flex-start" : "center", gap: 3,
@@ -70,16 +73,16 @@ export default function Calendar({ markedDates, onSelectDate, selectedDate }) {
             }}>
               <span style={{
                 fontSize: 14.5, fontWeight: marked ? 700 : 500, lineHeight: 1,
-                color: marked ? colors.babyBlue : isToday ? colors.text : colors.textMuted,
+                color: isSelected ? colors.onDark : marked ? colors.text : isToday ? colors.text : colors.textMuted,
               }}>{d}</span>
 
               {marked && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 2, width: "100%", minWidth: 0 }}>
                   {visibleWorkouts.map((title, wi) => (
                     <div key={wi} style={{ display: "flex", alignItems: "center", gap: 2, width: "100%", minWidth: 0 }}>
-                      <div style={{ width: 4, height: 4, borderRadius: 4, background: colors.cyan, flexShrink: 0 }} />
+                      <div style={{ width: 4, height: 4, borderRadius: 4, background: isSelected ? colors.volt : colors.accentText, flexShrink: 0 }} />
                       <span style={{
-                        fontSize: 10, fontWeight: 600, color: colors.babyBlue, lineHeight: 1.2, minWidth: 0, flex: 1,
+                        fontSize: 10.5, fontWeight: 700, color: isSelected ? colors.volt : colors.accentText, lineHeight: 1.2, minWidth: 0, flex: 1,
                         textAlign: "left",
                         whiteSpace: isSelected ? "normal" : "nowrap",
                         overflow: isSelected ? "visible" : "hidden",
@@ -89,7 +92,7 @@ export default function Calendar({ markedDates, onSelectDate, selectedDate }) {
                     </div>
                   ))}
                   {!isSelected && hiddenCount > 0 && (
-                    <span style={{ fontSize: 9.5, color: colors.textFaint, textAlign: "left", paddingLeft: 6 }}>+{hiddenCount}</span>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: colors.textMuted, textAlign: "left", paddingLeft: 6 }}>+{hiddenCount}</span>
                   )}
                 </div>
               )}
@@ -100,8 +103,3 @@ export default function Calendar({ markedDates, onSelectDate, selectedDate }) {
     </div>
   );
 }
-
-const navBtn = {
-  background: colors.bgInput, border: `1px solid ${colors.border}`, color: colors.text,
-  width: 30, height: 30, borderRadius: radius.pill, cursor: "pointer", fontSize: 19,
-};

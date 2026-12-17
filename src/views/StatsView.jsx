@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useData } from "../contexts/useData";
-import { colors, radius, gradients } from "../styles/theme";
-import { Card, Tag, Select, EmptyState, Button, Input } from "../components/ui/Primitives";
+import { colors, radius, gradients, eyebrow } from "../styles/theme";
+import { Card, Tag, Select, EmptyState, Button, Input, IconButton, Segmented } from "../components/ui/Primitives";
 import Calendar from "../components/ui/Calendar";
 import TopBar from "../components/TopBar";
 
@@ -20,16 +20,12 @@ export default function StatsView({ setView }) {
   return (
     <div>
       <TopBar title="ESTATÍSTICAS" onBack={() => setView("home")} />
-      <div style={{ display: "flex", background: colors.bgInput, borderRadius: radius.pill, padding: 3, marginBottom: 16 }}>
-        {[["calendar", "📅 CALENDÁRIO"], ["ranking", "🏆 RANKING"]].map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} style={{
-            flex: 1, padding: "9px 0", borderRadius: radius.pill, border: "none", cursor: "pointer",
-            fontWeight: 700, fontSize: 14, letterSpacing: 0.5,
-            background: tab === id ? gradients.primary : "transparent",
-            color: tab === id ? "#03101F" : colors.textMuted,
-          }}>{label}</button>
-        ))}
-      </div>
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={[["calendar", "📅 CALENDÁRIO"], ["ranking", "🏆 RANKING"]]}
+        style={{ marginBottom: 16 }}
+      />
 
       {tab === "calendar"
         ? <CalendarTab history={history} onDelete={removeHistorySession} onUpdate={updateHistorySession} />
@@ -59,7 +55,7 @@ function CalendarTab({ history, onDelete, onUpdate }) {
         <Calendar markedDates={markedDates} onSelectDate={date => { setSelectedDate(date); setEditingId(null); }} selectedDate={selectedDate} />
       </Card>
 
-      <div style={{ fontSize: 14.5, color: colors.textFaint, marginBottom: 8, letterSpacing: 0.5 }}>
+      <div style={{ ...eyebrow, fontSize: 13, marginBottom: 10, paddingLeft: 2 }}>
         {formatDateBR(selectedDate)}
       </div>
 
@@ -103,33 +99,32 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
     <Card>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8, gap: 10 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 17.5, fontWeight: 700, color: colors.text }}>{s.workoutTitle}</div>
-          <div style={{ fontSize: 13, color: colors.textMuted, marginTop: 2 }}>{s.routineName}</div>
+          <div style={{ fontSize: 19, fontWeight: 700, color: colors.text, textTransform: "uppercase", letterSpacing: 0.4, lineHeight: 1.1 }}>{s.workoutTitle}</div>
+          <div style={{ fontSize: 13.5, fontWeight: 600, color: colors.textMuted, marginTop: 2 }}>{s.routineName}</div>
           {editing && (
             <Input type="date" value={s.date} onChange={ev => setDraft(d => ({ ...d, date: ev.target.value }))}
               style={{ marginTop: 8, padding: "7px 8px", fontSize: 15 }} />
           )}
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-          <Button
-            variant={editing ? "secondary" : "ghost"}
+          <IconButton
             onClick={onToggleEdit}
             title="Editar treino finalizado"
-            style={{ padding: "5px 9px", fontSize: 12 }}
-          >✏️</Button>
-          <Button variant="danger" onClick={onDelete} style={{ padding: "5px 9px", fontSize: 12 }}>🗑</Button>
+            style={editing ? { background: "rgba(198,241,53,0.45)" } : undefined}
+          >✎</IconButton>
+          <IconButton tone="danger" onClick={onDelete} title="Excluir registro">🗑</IconButton>
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: editing ? 10 : 6 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: editing ? 10 : 0 }}>
         {s.exercises.map((e, i) => (
           <div key={i}>
             {editing ? (
-              <div style={{ background: colors.bgInput, borderRadius: radius.sm, padding: 8 }}>
+              <div style={{ background: "rgba(255,255,255,0.45)", border: `1px solid ${colors.glassBorder}`, borderRadius: radius.md, padding: 10 }}>
                 <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: e.isCardio ? 6 : 8, cursor: "pointer" }}>
                   <input type="checkbox" checked={!!e.done} onChange={ev => patchExercise(i, { done: ev.target.checked })}
-                    style={{ width: 16, height: 16, accentColor: colors.accent }} />
-                  <span style={{ fontSize: 15, fontWeight: 700, color: colors.text }}>{e.name}</span>
+                    className="gf-check" style={{ width: 20, height: 20 }} />
+                  <span style={{ fontSize: 16, fontWeight: 700, color: colors.text }}>{e.name}</span>
                 </label>
                 {e.isCardio ? (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
@@ -141,7 +136,7 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
                   <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                     {(e.sets || []).map((set, si) => (
                       <div key={si} style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                        <span style={{ fontSize: 12.5, color: colors.textFaint, width: 14 }}>{si + 1}</span>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: colors.textMuted, width: 16, textAlign: "center" }}>{si + 1}</span>
                         <Input placeholder="Reps" value={set.reps || ""} onChange={ev => patchSet(i, si, { reps: ev.target.value })} style={{ padding: "6px 8px", fontSize: 14.5 }} />
                         <Input placeholder="Peso (kg)" value={set.peso || ""} onChange={ev => patchSet(i, si, { peso: ev.target.value })} style={{ padding: "6px 8px", fontSize: 14.5 }} />
                       </div>
@@ -150,9 +145,19 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
                 )}
               </div>
             ) : (
-              <div style={{ fontSize: 14.5, color: colors.textMuted, display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: e.done ? colors.text : colors.textFaint }}>{e.done ? "✓" : "—"} {e.name}</span>
-                <span>
+              <div style={{
+                fontSize: 15, fontWeight: 600, color: colors.textMuted, display: "flex", justifyContent: "space-between",
+                gap: 10, padding: "7px 0", borderTop: i ? `1px solid ${colors.line}` : "none",
+              }}>
+                <span style={{ color: e.done ? colors.text : colors.textFaint, display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{
+                    width: 18, height: 18, borderRadius: 18, flexShrink: 0, fontSize: 10.5, fontWeight: 700,
+                    display: "inline-flex", alignItems: "center", justifyContent: "center",
+                    background: e.done ? colors.graphite : "rgba(20,24,31,0.08)", color: e.done ? colors.volt : colors.textFaint,
+                  }}>{e.done ? "✓" : "—"}</span>
+                  {e.name}
+                </span>
+                <span style={{ whiteSpace: "nowrap" }}>
                   {e.isCardio
                     ? [e.cardio?.km && `${e.cardio.km}km`, e.cardio?.tempo && `${e.cardio.tempo}min`, e.cardio?.pace && `${e.cardio.pace}/km`].filter(Boolean).join(" · ")
                     : `${e.done ? (e.sets?.length || 0) : 0} série(s)`}
@@ -219,28 +224,31 @@ function RankingTab({ history, routines }) {
         </Select>
       </div>
 
-      <div style={{ display: "flex", background: colors.bgInput, borderRadius: radius.pill, padding: 3, marginBottom: 16 }}>
-        {[["frequency", "Frequência"], ["cardio", "Cardio (km/pace)"]].map(([id, label]) => (
-          <button key={id} onClick={() => setMetric(id)} style={{
-            flex: 1, padding: "7px 0", borderRadius: radius.pill, cursor: "pointer",
-            fontWeight: 700, fontSize: 13, background: metric === id ? colors.bgElevated2 : "transparent",
-            color: metric === id ? colors.babyBlue : colors.textMuted,
-            border: metric === id ? `1px solid ${colors.accent}` : "1px solid transparent",
-          }}>{label}</button>
-        ))}
-      </div>
+      <Segmented
+        size="sm"
+        value={metric}
+        onChange={setMetric}
+        options={[["frequency", "Frequência"], ["cardio", "Cardio (km/pace)"]]}
+        style={{ marginBottom: 16 }}
+      />
 
       {metric === "frequency" ? (
         !frequencyRanking.length ? <EmptyState icon="📊" title="Sem dados no período" /> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {frequencyRanking.map(([title, count], i) => (
-              <Card key={title} style={{ padding: 12 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                  <span style={{ fontSize: 15.5, fontWeight: 700, color: colors.text }}>#{i + 1} {title}</span>
-                  <Tag>{count}x</Tag>
+              <Card key={title} variant={i === 0 ? "dark" : "glass"} style={{ padding: "12px 14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                    <span style={{
+                      fontSize: 22, fontWeight: 700, lineHeight: 1, width: 34,
+                      color: i === 0 ? colors.volt : colors.textFaint,
+                    }}>#{i + 1}</span>
+                    <span style={{ fontSize: 17, fontWeight: 700, color: i === 0 ? colors.onDark : colors.text, textTransform: "uppercase", letterSpacing: 0.4 }}>{title}</span>
+                  </span>
+                  <Tag tone={i === 0 ? "dark" : "accent"} style={i === 0 ? { background: colors.volt, color: colors.graphite } : undefined}>{count}x</Tag>
                 </div>
-                <div style={{ height: 6, background: colors.bgInput, borderRadius: radius.pill, overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${(count / maxCount) * 100}%`, background: gradients.progress }} />
+                <div style={{ height: 6, background: i === 0 ? "rgba(255,255,255,0.12)" : "rgba(20,24,31,0.08)", borderRadius: radius.pill, overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${(count / maxCount) * 100}%`, background: gradients.volt, borderRadius: radius.pill }} />
                 </div>
               </Card>
             ))}
@@ -250,14 +258,14 @@ function RankingTab({ history, routines }) {
         !cardioRanking.length ? <EmptyState icon="🏃" title="Sem registros de cardio no período" /> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {cardioRanking.map((r, i) => (
-              <Card key={i} style={{ padding: 12 }}>
+              <Card key={i} style={{ padding: "12px 14px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
-                    <div style={{ fontSize: 15.5, fontWeight: 700, color: colors.text }}>{r.name}</div>
-                    <div style={{ fontSize: 12.5, color: colors.textFaint, marginTop: 2 }}>{formatDateBR(r.date)}</div>
+                    <div style={{ fontSize: 16.5, fontWeight: 700, color: colors.text }}>{r.name}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: colors.textMuted, marginTop: 2 }}>{formatDateBR(r.date)}</div>
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
-                    {r.km && <Tag>{r.km} km</Tag>}
+                    {r.km && <Tag tone="dark">{r.km} km</Tag>}
                     {r.tempo && <Tag tone="muted">{r.tempo} min</Tag>}
                     {r.pace && <Tag tone="muted">{r.pace}/km</Tag>}
                   </div>
