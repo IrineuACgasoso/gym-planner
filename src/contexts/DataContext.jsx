@@ -117,10 +117,11 @@ export function DataProvider({ children }) {
     return fdb.saveUserState(uidVal, { currentWorkout: session });
   }, [activeRoutine, allExercises, uidVal]);
 
-  const toggleExerciseDone = useCallback(index => {
+  // Altera um exercício só na sessão em andamento; a configuração do treino não muda.
+  const updateSessionExercise = useCallback((index, patch) => {
     const session = {
       ...currentWorkout,
-      exercises: currentWorkout.exercises.map((e, i) => (i === index ? { ...e, done: !e.done } : e)),
+      exercises: currentWorkout.exercises.map((e, i) => (i === index ? { ...e, ...patch } : e)),
     };
     setCurrentWorkout(session);
     return fdb.saveUserState(uidVal, { currentWorkout: session });
@@ -131,8 +132,8 @@ export function DataProvider({ children }) {
     return fdb.saveUserState(uidVal, { currentWorkout: null });
   }, [uidVal]);
 
-  const finishWorkout = useCallback(() => {
-    const entry = toHistoryEntry(currentWorkout);
+  const finishWorkout = useCallback(exercises => {
+    const entry = toHistoryEntry({ ...currentWorkout, exercises });
     setHistory(prev => [...prev, entry]);
     setCurrentWorkout(null);
     return fdb.finishSession(uidVal, entry);
@@ -165,7 +166,7 @@ export function DataProvider({ children }) {
     activeRoutine, activeRoutineId, currentWorkout, nextWorkout,
     createRoutine, updateRoutine, removeRoutine, switchRoutine,
     addExercise, updateExercise, removeExercise,
-    startWorkout, toggleExerciseDone, cancelWorkout, finishWorkout, skipWorkout,
+    startWorkout, updateSessionExercise, cancelWorkout, finishWorkout, skipWorkout,
     removeHistorySession, updateHistorySession,
   };
 

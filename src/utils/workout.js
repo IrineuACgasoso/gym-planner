@@ -5,7 +5,7 @@ import { localDateStr } from "./date";
 //
 // Treino (dentro da rotina): { id, title, exerciseIds: [exId], series: { [exId]: number } }
 // Sessão em andamento:       { routineId, routineName, workoutId, workoutTitle, startedAt,
-//                              exercises: [{ exId, name, grupo, isCardio, series, done }] }
+//                              exercises: [{ exId, name, grupo, isCardio, series, done, cardio? }] }
 
 export const DEFAULT_SERIES = 3;
 export const MAX_SERIES = 20;
@@ -71,9 +71,13 @@ export function getNextWorkout(routine, history, allExercises) {
   return null;
 }
 
-// "4 séries". Registros antigos guardavam um array `sets` em vez do número `series`.
+// Registros antigos guardavam um array `sets` em vez do número `series`.
+export function getSeriesCount(exercise) {
+  return exercise.isCardio ? 0 : exercise.series ?? exercise.sets?.length ?? 0;
+}
+
 export function formatSeries(exercise) {
-  const n = exercise.series ?? exercise.sets?.length;
-  if (exercise.isCardio || !n) return "";
+  const n = getSeriesCount(exercise);
+  if (!n) return "";
   return `${n} série${n === 1 ? "" : "s"}`;
 }

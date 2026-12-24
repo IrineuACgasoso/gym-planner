@@ -141,4 +141,7 @@ export const EXERCISE_SEED = [
   ex("Burpee", "Corpo Inteiro", []),
   ex("Kettlebell Swing", "Corpo Inteiro", []),
   ex("Clean and Press", "Corpo Inteiro", []),
+
+  // Novos exercícios entram sempre no fim: os ids são sequenciais e já estão salvos nos treinos dos usuários.
+  ex("Tênis", "Cardio", []),
 ];

@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useData } from "../contexts/useData";
 import { colors, radius, gradients, font, glass, eyebrow } from "../styles/theme";
-import { Button, ConfirmDialog } from "../components/ui/Primitives";
-import { formatSeries } from "../utils/workout";
+import { Button, ConfirmDialog, Stepper } from "../components/ui/Primitives";
+import CardioResultsOverlay from "../components/CardioResultsOverlay";
+import { getCardioType } from "../utils/cardio";
+import { getSeriesCount, MAX_SERIES } from "../utils/workout";
 
 export default function ActiveWorkoutView({ setView }) {
-  const { currentWorkout, toggleExerciseDone, cancelWorkout, finishWorkout } = useData();
+  const { currentWorkout, updateSessionExercise, cancelWorkout, finishWorkout } = useData();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
+  const [askCardio, setAskCardio] = useState(false);
 
   if (!currentWorkout) {
     setView("home");
@@ -17,14 +20,21 @@ export default function ActiveWorkoutView({ setView }) {
   const doneCount = currentWorkout.exercises.filter(e => e.done).length;
   const total = currentWorkout.exercises.length;
 
-  function finish() {
-    finishWorkout();
+  function finish(exercises) {
+    finishWorkout(exercises);
     setView("home");
+  }
+
+  // Com cardio concluído, pede as estatísticas antes de salvar.
+  function complete() {
+    setConfirmFinish(false);
+    if (currentWorkout.exercises.some(e => e.done && getCardioType(e))) setAskCardio(true);
+    else finish(currentWorkout.exercises);
   }
 
   function handleFinish() {
     if (doneCount < total) setConfirmFinish(true);
-    else finish();
+    else complete();
   }
 
   function handleCancel() {
@@ -83,29 +93,45 @@ export default function ActiveWorkoutView({ setView }) {
           cancelLabel="VOLTAR"
           confirmLabel="SIM, FINALIZAR"
           onCancel={() => setConfirmFinish(false)}
-          onConfirm={finish}
+          onConfirm={complete}
+        />
+      )}
+
+      {askCardio && (
+        <CardioResultsOverlay
+          exercises={currentWorkout.exercises}
+          onClose={() => setAskCardio(false)}
+          onFinish={finish}
         />
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 110 }}>
         {currentWorkout.exercises.map((ex, idx) => (
-          <label key={idx} style={{
-            ...glass(), borderRadius: radius.lg, padding: "16px", cursor: "pointer",
-            display: "flex", alignItems: "center", gap: 14,
+          <div key={idx} style={{
+            ...glass(), borderRadius: radius.lg, display: "flex", alignItems: "center",
             border: `1px solid ${ex.done ? "rgba(31,157,92,0.35)" : colors.glassBorder}`,
             background: ex.done ? "rgba(255,255,255,0.32)" : colors.glass,
             opacity: ex.done ? 0.65 : 1,
             animation: `gfRise .35s ease ${idx * 0.04}s backwards`,
             transition: "background .2s, border-color .2s, opacity .2s",
           }}>
-            <input type="checkbox" className="gf-check" checked={ex.done} onChange={() => toggleExerciseDone(idx)}
-              style={{ width: 26, height: 26, flexShrink: 0 }} />
-            <span style={{
-              flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700, color: colors.text, lineHeight: 1.15,
-              textDecoration: ex.done ? "line-through" : "none",
-            }}>{ex.name}</span>
-            <span style={{ fontSize: 16, fontWeight: 700, color: colors.textMuted, whiteSpace: "nowrap" }}>{formatSeries(ex)}</span>
-          </label>
+            <label style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 14, padding: 16, cursor: "pointer" }}>
+              <input type="checkbox" className="gf-check" checked={ex.done}
+                onChange={() => updateSessionExercise(idx, { done: !ex.done })}
+                style={{ width: 26, height: 26, flexShrink: 0 }} />
+              <span style={{
+                flex: 1, minWidth: 0, fontSize: 18, fontWeight: 700, color: colors.text, lineHeight: 1.15,
+                textDecoration: ex.done ? "line-through" : "none",
+              }}>{ex.name}</span>
+            </label>
+            {!ex.isCardio && (
+              <div style={{ paddingRight: 14, textAlign: "center" }}>
+                <Stepper value={getSeriesCount(ex)} max={MAX_SERIES} label={`séries de ${ex.name}`}
+                  onChange={series => updateSessionExercise(idx, { series })} />
+                <div style={{ fontSize: 12, fontWeight: 600, color: colors.textMuted, marginTop: 1 }}>séries</div>
+              </div>
+            )}
+          </div>
         ))}
       </div>
 

@@ -50,8 +50,8 @@ pro service worker sempre buscar a versão mais nova). Passos:
 - **Rotinas**: conjuntos de treinos (ex: "Musculação", "Cardio"). Troque a rotina ativa pelo botão "⇄ ROTINA" no topo.
 - **Treinos**: cada treino tem um título e uma lista de exercícios. As séries de cada exercício são definidas ali mesmo, na configuração do treino. Tocar em um treino já o inicia, com todos os seus exercícios.
 - **Banco de exercícios**: já vem com ~85 exercícios padrão taggeados por grupo/subgrupo muscular. Você pode adicionar os seus na aba "Exercícios".
-- **Treino ativo**: Iniciar treino → marcar os exercícios conforme for fazendo → Finalizar (salva no calendário) ou Anular (descarta, ex: em caso de clique errado).
-- **Estatísticas**: calendário com as datas de treino marcadas (toque numa data para ver detalhes) e Ranking (frequência de cada treino por período).
+- **Treino ativo**: Iniciar treino → marcar os exercícios conforme for fazendo (os botões − e + mudam as séries só daquele dia) → Finalizar (salva no calendário) ou Anular (descarta, ex: em caso de clique errado). Corrida, bicicleta, remo, elíptico, pular corda e tênis pedem suas estatísticas ao finalizar.
+- **Estatísticas**: calendário com as datas de treino marcadas (toque numa data para ver detalhes) e Ranking (frequência de cada treino por período) e Detalhado (busca com as estatísticas de cada treino).
 
 ## Estrutura do projeto
 

@@ -4,7 +4,11 @@ import { colors, radius, gradients, eyebrow } from "../styles/theme";
 import { Card, Tag, Select, EmptyState, Button, Input, IconButton, Segmented } from "../components/ui/Primitives";
 import Calendar from "../components/ui/Calendar";
 import TopBar from "../components/TopBar";
-import { localDateStr } from "../utils/date";
+import CardioFields from "../components/CardioFields";
+import DetailedStats from "../components/DetailedStats";
+import { cleanCardio, formatCardio, getCardioType } from "../utils/cardio";
+import { formatDateBR, localDateStr } from "../utils/date";
+import { groupByWorkout } from "../utils/stats";
 import { formatSeries } from "../utils/workout";
 
 const PERIODS = [
@@ -25,13 +29,13 @@ export default function StatsView({ setView }) {
       <Segmented
         value={tab}
         onChange={setTab}
-        options={[["calendar", "📅 CALENDÁRIO"], ["ranking", "🏆 RANKING"]]}
+        options={[["calendar", "CALENDÁRIO"], ["ranking", "RANKING"], ["detailed", "DETALHADO"]]}
         style={{ marginBottom: 16 }}
       />
 
-      {tab === "calendar"
-        ? <CalendarTab history={history} onDelete={removeHistorySession} onUpdate={updateHistorySession} />
-        : <RankingTab history={history} routines={routines} />}
+      {tab === "calendar" && <CalendarTab history={history} onDelete={removeHistorySession} onUpdate={updateHistorySession} />}
+      {tab === "ranking" && <RankingTab history={history} routines={routines} />}
+      {tab === "detailed" && <DetailedStats history={history} routines={routines} />}
     </div>
   );
 }
@@ -87,6 +91,16 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
     setDraft(d => ({ ...d, exercises: d.exercises.map((e, i) => (i === idx ? { ...e, ...patch } : e)) }));
   }
 
+  function handleSave() {
+    onSave({
+      ...draft,
+      exercises: draft.exercises.map(e => {
+        const type = getCardioType(e);
+        return type && e.cardio ? { ...e, cardio: cleanCardio(type, e.cardio) } : e;
+      }),
+    });
+  }
+
   const s = editing ? draft : session;
 
   return (
@@ -120,6 +134,11 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
                     className="gf-check" style={{ width: 20, height: 20 }} />
                   <span style={{ fontSize: 16, fontWeight: 700, color: colors.text }}>{e.name}</span>
                 </label>
+                {e.done && getCardioType(e) && (
+                  <div style={{ marginTop: 10 }}>
+                    <CardioFields type={getCardioType(e)} value={e.cardio} onChange={cardio => patchExercise(i, { cardio })} />
+                  </div>
+                )}
               </div>
             ) : (
               <div style={{
@@ -134,10 +153,8 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
                   }}>{e.done ? "✓" : "—"}</span>
                   {e.name}
                 </span>
-                <span style={{ whiteSpace: "nowrap" }}>
-                  {e.isCardio
-                    ? [e.cardio?.km && `${e.cardio.km}km`, e.cardio?.tempo && `${e.cardio.tempo}min`, e.cardio?.pace && `${e.cardio.pace}/km`].filter(Boolean).join(" · ")
-                    : e.done && formatSeries(e)}
+                <span style={{ textAlign: "right" }}>
+                  {e.isCardio ? formatCardio(e.cardio).map((line, li) => <div key={li}>{line}</div>) : e.done && formatSeries(e)}
                 </span>
               </div>
             )}
@@ -148,7 +165,7 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
       {editing && (
         <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
           <Button variant="ghost" onClick={onToggleEdit} style={{ flex: 1, padding: "9px 0", fontSize: 14 }}>CANCELAR</Button>
-          <Button onClick={() => onSave(draft)} style={{ flex: 1, padding: "9px 0", fontSize: 14 }}>SALVAR</Button>
+          <Button onClick={handleSave} style={{ flex: 1, padding: "9px 0", fontSize: 14 }}>SALVAR</Button>
         </div>
       )}
     </Card>
@@ -158,14 +175,6 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
 function RankingTab({ history, routines }) {
   const [routineFilter, setRoutineFilter] = useState("all");
   const [period, setPeriod] = useState("30");
-  const [metric, setMetric] = useState("frequency"); // frequency | cardio
-
-  // Tempo/km/pace não são mais registrados: a aba de cardio só aparece para quem tem registros antigos.
-  const hasCardioData = useMemo(
-    () => history.some(h => h.exercises.some(e => e.cardio?.km || e.cardio?.tempo)),
-    [history],
-  );
-
   const [now] = useState(() => Date.now());
 
   const filtered = useMemo(() => {
@@ -177,23 +186,8 @@ function RankingTab({ history, routines }) {
     });
   }, [history, routineFilter, period, now]);
 
-  const frequencyRanking = useMemo(() => {
-    const counts = {};
-    filtered.forEach(h => { counts[h.workoutTitle] = (counts[h.workoutTitle] || 0) + 1; });
-    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  }, [filtered]);
-
-  const cardioRanking = useMemo(() => {
-    const rows = [];
-    filtered.forEach(h => h.exercises.forEach(e => {
-      if (e.isCardio && (e.cardio?.km || e.cardio?.tempo)) {
-        rows.push({ date: h.date, name: e.name, ...e.cardio });
-      }
-    }));
-    return rows.sort((a, b) => (parseFloat(b.km) || 0) - (parseFloat(a.km) || 0));
-  }, [filtered]);
-
-  const maxCount = frequencyRanking[0]?.[1] || 1;
+  const ranking = useMemo(() => groupByWorkout(filtered, routines), [filtered, routines]);
+  const maxCount = ranking[0]?.sessions.length || 1;
 
   return (
     <div>
@@ -207,64 +201,30 @@ function RankingTab({ history, routines }) {
         </Select>
       </div>
 
-      {hasCardioData && (
-        <Segmented
-          size="sm"
-          value={metric}
-          onChange={setMetric}
-          options={[["frequency", "Frequência"], ["cardio", "Cardio (km/pace)"]]}
-          style={{ marginBottom: 16 }}
-        />
-      )}
-
-      {metric === "frequency" ? (
-        !frequencyRanking.length ? <EmptyState icon="📊" title="Sem dados no período" /> : (
+      {!ranking.length ? <EmptyState icon="📊" title="Sem dados no período" /> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {frequencyRanking.map(([title, count], i) => (
-              <Card key={title} variant={i === 0 ? "dark" : "glass"} style={{ padding: "12px 14px" }}>
+            {ranking.map(({ key, title, routineName, sessions }, i) => (
+              <Card key={key} variant={i === 0 ? "dark" : "glass"} style={{ padding: "12px 14px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 8 }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                     <span style={{
                       fontSize: 22, fontWeight: 700, lineHeight: 1, width: 34,
                       color: i === 0 ? colors.volt : colors.textFaint,
                     }}>#{i + 1}</span>
-                    <span style={{ fontSize: 17, fontWeight: 700, color: i === 0 ? colors.onDark : colors.text, textTransform: "uppercase", letterSpacing: 0.4 }}>{title}</span>
+                    <span style={{ fontSize: 17, fontWeight: 700, color: i === 0 ? colors.onDark : colors.text, textTransform: "uppercase", letterSpacing: 0.4, lineHeight: 1.15 }}>
+                      {title}{" "}
+                      <span style={{ fontSize: 13, fontWeight: 600, textTransform: "none", letterSpacing: 0, color: i === 0 ? "rgba(244,246,248,0.7)" : colors.textMuted }}>{routineName}</span>
+                    </span>
                   </span>
-                  <Tag tone={i === 0 ? "dark" : "accent"} style={i === 0 ? { background: colors.volt, color: colors.graphite } : undefined}>{count}x</Tag>
+                  <Tag tone={i === 0 ? "dark" : "accent"} style={i === 0 ? { background: colors.volt, color: colors.graphite } : undefined}>{sessions.length}x</Tag>
                 </div>
                 <div style={{ height: 6, background: i === 0 ? "rgba(255,255,255,0.12)" : "rgba(20,24,31,0.08)", borderRadius: radius.pill, overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${(count / maxCount) * 100}%`, background: gradients.volt, borderRadius: radius.pill }} />
+                  <div style={{ height: "100%", width: `${(sessions.length / maxCount) * 100}%`, background: gradients.volt, borderRadius: radius.pill }} />
                 </div>
               </Card>
             ))}
           </div>
-        )
-      ) : (
-        !cardioRanking.length ? <EmptyState icon="🏃" title="Sem registros de cardio no período" /> : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {cardioRanking.map((r, i) => (
-              <Card key={i} style={{ padding: "12px 14px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div>
-                    <div style={{ fontSize: 16.5, fontWeight: 700, color: colors.text }}>{r.name}</div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: colors.textMuted, marginTop: 2 }}>{formatDateBR(r.date)}</div>
-                  </div>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    {r.km && <Tag tone="dark">{r.km} km</Tag>}
-                    {r.tempo && <Tag tone="muted">{r.tempo} min</Tag>}
-                    {r.pace && <Tag tone="muted">{r.pace}/km</Tag>}
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )
       )}
     </div>
   );
-}
-
-function formatDateBR(str) {
-  const [y, m, d] = str.split("-");
-  return `${d}/${m}/${y}`;
 }
