@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { colors, radius, gradients } from "../../styles/theme";
 import { IconButton } from "./Primitives";
+import { localDateStr } from "../../utils/date";
 
 const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
@@ -16,7 +17,7 @@ export default function Calendar({ markedDates, onSelectDate, selectedDate }) {
   const { year, month } = cursor;
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = localDateStr();
 
   const cells = [];
   for (let i = 0; i < firstDay; i++) cells.push(null);

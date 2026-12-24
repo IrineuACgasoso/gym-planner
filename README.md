@@ -48,10 +48,10 @@ pro service worker sempre buscar a versão mais nova). Passos:
 
 - **Login/Cadastro**: primeira tela pede nome, email e senha. Depois de criar a conta, você fica logado permanentemente (até clicar em "Sair" no menu do avatar, canto superior esquerdo).
 - **Rotinas**: conjuntos de treinos (ex: "Musculação", "Cardio"). Troque a rotina ativa pelo botão "⇄ ROTINA" no topo.
-- **Treinos**: cada treino tem um título e um pool de exercícios. Você pode marcar "sortear automaticamente" para que o app monte o treino do dia cobrindo os subgrupos musculares definidos (ex: Deltoide anterior/lateral/posterior).
+- **Treinos**: cada treino tem um título e uma lista de exercícios. As séries de cada exercício são definidas ali mesmo, na configuração do treino. Tocar em um treino já o inicia, com todos os seus exercícios.
 - **Banco de exercícios**: já vem com ~85 exercícios padrão taggeados por grupo/subgrupo muscular. Você pode adicionar os seus na aba "Exercícios".
-- **Treino ativo**: Iniciar treino → preencher séries (reps/peso) ou dados de cardio (tempo/km/pace) → Finalizar (salva no calendário) ou Anular (descarta, ex: em caso de clique errado).
-- **Estatísticas**: calendário com as datas de treino marcadas (toque numa data para ver detalhes) e Ranking (frequência de cada treino por período, ou ranking de corridas/pedaladas por km/pace).
+- **Treino ativo**: Iniciar treino → marcar os exercícios conforme for fazendo → Finalizar (salva no calendário) ou Anular (descarta, ex: em caso de clique errado).
+- **Estatísticas**: calendário com as datas de treino marcadas (toque numa data para ver detalhes) e Ranking (frequência de cada treino por período).
 
 ## Estrutura do projeto
 
@@ -60,9 +60,9 @@ src/
   firebase/       - config, auth helpers, camada Firestore (db.js)
   contexts/       - AuthContext (autenticação) e DataContext (rotinas/exercícios/histórico)
   data/           - banco de exercícios padrão + taxonomia de grupos musculares
-  utils/          - gerador inteligente de treino, uid
+  utils/          - regras de treino (sessão, séries, sequência), datas, uid
   components/ui/  - componentes reaproveitáveis (Card, Button, Tag, Calendar, Overlay...)
-  views/          - telas do app (Auth, Home, ActiveWorkout, Routines, Exercises, Stats)
+  views/          - telas do app (Auth, Home, ChooseWorkout, ActiveWorkout, Exercises, Stats)
 ```
 
 ## Multi-usuário

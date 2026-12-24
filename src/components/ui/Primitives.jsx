@@ -108,6 +108,16 @@ export function IconButton({ children, onClick, title, tone = "default", size = 
   );
 }
 
+export function Stepper({ value, onChange, min = 1, max = 99, label }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+      <IconButton onClick={() => onChange(Math.max(min, value - 1))} title={`Diminuir ${label}`} style={{ fontSize: 18, color: colors.text }}>−</IconButton>
+      <span style={{ width: 24, textAlign: "center", fontSize: 18, fontWeight: 700, color: colors.text }}>{value}</span>
+      <IconButton onClick={() => onChange(Math.min(max, value + 1))} title={`Aumentar ${label}`} style={{ fontSize: 18, color: colors.text }}>+</IconButton>
+    </div>
+  );
+}
+
 export function Segmented({ options, value, onChange, size = "md", style }) {
   return (
     <div style={{

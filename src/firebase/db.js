@@ -1,12 +1,12 @@
 import {
-  collection, doc, getDocs, setDoc, deleteDoc, updateDoc, query, orderBy,
+  collection, doc, getDocs, setDoc, deleteDoc, updateDoc, query, orderBy, writeBatch,
 } from "firebase/firestore";
 import { db } from "./config";
 
 // Estrutura no Firestore:
-// users/{uid}/routines/{routineId}      -> { name, order, workouts: [...] }
+// users/{uid}/routines/{routineId}      -> { name, order, workouts: [{ id, title, exerciseIds, series: { [exId]: n } }] }
 // users/{uid}/exercises/{exerciseId}    -> { name, grupo, subgrupos: [...], custom: true }
-// users/{uid}/history/{sessionId}       -> { routineId, workoutId, workoutTitle, date, exercises: [...], stats: {...} }
+// users/{uid}/history/{sessionId}       -> { routineId, workoutId, workoutTitle, date, exercises: [{ exId, name, series, done }] }
 
 const col = (uid, name) => collection(db, "users", uid, name);
 const ref = (uid, name, id) => doc(db, "users", uid, name, id);
@@ -34,3 +34,11 @@ export const deleteHistorySession = (uid, id) => deleteDoc(ref(uid, "history", i
 
 // ---------- Estado leve do usuário (rotina ativa, treino em andamento) ----------
 export const saveUserState = (uid, state) => updateDoc(doc(db, "users", uid), state);
+
+// Finaliza o treino de forma atômica: grava no histórico e limpa o treino em andamento.
+export function finishSession(uid, entry) {
+  const batch = writeBatch(db);
+  batch.set(ref(uid, "history", entry.id), entry);
+  batch.update(doc(db, "users", uid), { currentWorkout: null });
+  return batch.commit();
+}

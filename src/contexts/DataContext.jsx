@@ -4,6 +4,7 @@ import { db } from "../firebase/config";
 import * as fdb from "../firebase/db";
 import { EXERCISE_SEED } from "../data/exerciseSeed";
 import { uid } from "../utils/uid";
+import { createSession, createSkippedEntry, getNextWorkout, toHistoryEntry } from "../utils/workout";
 import { useAuth } from "./useAuth";
 import { DataContext } from "./dataContextObj";
 
@@ -106,70 +107,49 @@ export function DataProvider({ children }) {
     await fdb.deleteExercise(uidVal, id);
   }, [uidVal]);
 
+  const activeRoutine = routines.find(r => r.id === activeRoutineId) || routines[0] || null;
+
   // ---------- Treino ativo ----------
-  const startWorkout = useCallback(async (routine, workout, exercisesInstance) => {
+  // O estado local muda na hora; o Firestore sincroniza em seguida.
+  const startWorkout = useCallback(workout => {
+    const session = createSession(activeRoutine, workout, allExercises);
+    setCurrentWorkout(session);
+    return fdb.saveUserState(uidVal, { currentWorkout: session });
+  }, [activeRoutine, allExercises, uidVal]);
+
+  const toggleExerciseDone = useCallback(index => {
     const session = {
-      routineId: routine.id,
-      routineName: routine.name,
-      workoutId: workout.id,
-      workoutTitle: workout.title,
-      startedAt: new Date().toISOString(),
-      exercises: exercisesInstance,
+      ...currentWorkout,
+      exercises: currentWorkout.exercises.map((e, i) => (i === index ? { ...e, done: !e.done } : e)),
     };
     setCurrentWorkout(session);
-    await fdb.saveUserState(uidVal, { currentWorkout: session });
-    return session;
-  }, [uidVal]);
-
-  const updateCurrentWorkout = useCallback(async session => {
-    setCurrentWorkout(session);
-    await fdb.saveUserState(uidVal, { currentWorkout: session });
-  }, [uidVal]);
-
-  const cancelWorkout = useCallback(async () => {
-    setCurrentWorkout(null);
-    await fdb.saveUserState(uidVal, { currentWorkout: null });
-  }, [uidVal]);
-
-  const finishWorkout = useCallback(async () => {
-    if (!currentWorkout) return;
-    const session = {
-      id: uid("session"),
-      routineId: currentWorkout.routineId,
-      routineName: currentWorkout.routineName,
-      workoutId: currentWorkout.workoutId,
-      workoutTitle: currentWorkout.workoutTitle,
-      date: currentWorkout.startedAt.slice(0, 10),
-      finishedAt: new Date().toISOString(),
-      exercises: currentWorkout.exercises,
-    };
-    setHistory(prev => [...prev, session]);
-    await fdb.saveHistorySession(uidVal, session);
-    setCurrentWorkout(null);
-    await fdb.saveUserState(uidVal, { currentWorkout: null });
-    return session;
+    return fdb.saveUserState(uidVal, { currentWorkout: session });
   }, [currentWorkout, uidVal]);
 
-  // Registra que um treino foi pulado (não realizado), só para efeito de ordem/sequência.
-  // Não conta como treino feito nas estatísticas.
-  const skipWorkout = useCallback(async (routine, workout) => {
-    if (!routine || !workout) return;
-    const session = {
-      id: uid("session"),
-      routineId: routine.id,
-      routineName: routine.name,
-      workoutId: workout.id,
-      workoutTitle: workout.title,
-      date: new Date().toISOString().slice(0, 10),
-      finishedAt: new Date().toISOString(),
-      exercises: [],
-      skipped: true,
-    };
-    setHistory(prev => [...prev, session]);
-    await fdb.saveHistorySession(uidVal, session);
-    return session;
+  const cancelWorkout = useCallback(() => {
+    setCurrentWorkout(null);
+    return fdb.saveUserState(uidVal, { currentWorkout: null });
   }, [uidVal]);
 
+  const finishWorkout = useCallback(() => {
+    const entry = toHistoryEntry(currentWorkout);
+    setHistory(prev => [...prev, entry]);
+    setCurrentWorkout(null);
+    return fdb.finishSession(uidVal, entry);
+  }, [currentWorkout, uidVal]);
+
+  const skipWorkout = useCallback(workout => {
+    const entry = createSkippedEntry(activeRoutine, workout);
+    setHistory(prev => [...prev, entry]);
+    return fdb.saveHistorySession(uidVal, entry);
+  }, [activeRoutine, uidVal]);
+
+  const nextWorkout = useMemo(
+    () => getNextWorkout(activeRoutine, history, allExercises),
+    [activeRoutine, history, allExercises],
+  );
+
+  // ---------- Histórico ----------
   const removeHistorySession = useCallback(async id => {
     setHistory(prev => prev.filter(h => h.id !== id));
     await fdb.deleteHistorySession(uidVal, id);
@@ -180,14 +160,13 @@ export function DataProvider({ children }) {
     await fdb.saveHistorySession(uidVal, updated);
   }, [uidVal]);
 
-  const activeRoutine = routines.find(r => r.id === activeRoutineId) || routines[0] || null;
-
   const value = {
     loading, routines, allExercises, customExercises, history,
-    activeRoutine, activeRoutineId, currentWorkout,
+    activeRoutine, activeRoutineId, currentWorkout, nextWorkout,
     createRoutine, updateRoutine, removeRoutine, switchRoutine,
     addExercise, updateExercise, removeExercise,
-    startWorkout, updateCurrentWorkout, cancelWorkout, finishWorkout, skipWorkout, removeHistorySession, updateHistorySession,
+    startWorkout, toggleExerciseDone, cancelWorkout, finishWorkout, skipWorkout,
+    removeHistorySession, updateHistorySession,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

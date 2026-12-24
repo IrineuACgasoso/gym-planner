@@ -4,19 +4,13 @@ import { colors, radius, gradients, font, glass } from "../styles/theme";
 import { EmptyState, IconButton, ConfirmDialog } from "../components/ui/Primitives";
 import TopBar from "../components/TopBar";
 import WorkoutEditor from "../components/WorkoutEditor";
-import ManualSelectionOverlay from "../components/ManualSelectionOverlay";
-import { useStartWorkout } from "../hooks/useStartWorkout";
-
-function sumSmartCount(w) {
-  const bySub = Object.values(w.subgroupCounts || {}).reduce((a, b) => a + b, 0);
-  return bySub + (w.freeCount || 0);
-}
+import { getWorkoutExercises } from "../utils/workout";
 
 export default function ChooseWorkoutView({ setView }) {
-  const { activeRoutine, updateRoutine } = useData();
-  const { manualPickFor, setManualPickFor, beginWorkout, confirmManualSelection, allExercises } = useStartWorkout(setView);
+  const { activeRoutine, updateRoutine, allExercises, currentWorkout, startWorkout } = useData();
   const [editingWorkout, setEditingWorkout] = useState(null); // null | 'new' | workout obj
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [pendingStart, setPendingStart] = useState(null); // troca de treino com outro em andamento
 
   if (!activeRoutine) { setView("home"); return null; }
 
@@ -34,9 +28,15 @@ export default function ChooseWorkoutView({ setView }) {
     setPendingDelete(null);
   }
 
-  async function toggleShuffle(w) {
-    const workouts = activeRoutine.workouts.map(item => (item.id === w.id ? { ...item, shuffle: !item.shuffle } : item));
-    await updateRoutine({ ...activeRoutine, workouts });
+  function start(workout) {
+    startWorkout(workout);
+    setView("workout");
+  }
+
+  function handlePick(workout) {
+    if (!currentWorkout) start(workout);
+    else if (currentWorkout.workoutId === workout.id) setView("workout");
+    else setPendingStart(workout);
   }
 
   return (
@@ -49,16 +49,17 @@ export default function ChooseWorkoutView({ setView }) {
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {activeRoutine.workouts?.map((w, i) => {
-          const enabled = !!w.exerciseIds?.length;
+          const count = getWorkoutExercises(w, allExercises).length;
+          const enabled = count > 0;
           return (
             <div key={w.id} style={{ position: "relative", animation: `gfRise .3s ease ${i * 0.04}s both` }}>
               <button
-                onClick={() => beginWorkout(w)}
+                onClick={() => handlePick(w)}
                 disabled={!enabled}
                 className="gf-press"
                 style={{
                   width: "100%", textAlign: "left", ...glass(), borderRadius: radius.lg,
-                  padding: "16px 128px 16px 16px", cursor: enabled ? "pointer" : "not-allowed",
+                  padding: "16px 96px 16px 16px", cursor: enabled ? "pointer" : "not-allowed",
                   opacity: enabled ? 1 : 0.5, fontFamily: font, display: "flex", alignItems: "center", gap: 14,
                 }}
               >
@@ -70,17 +71,12 @@ export default function ChooseWorkoutView({ setView }) {
                 <span style={{ minWidth: 0 }}>
                   <span style={{ display: "block", fontSize: 19, fontWeight: 700, color: colors.text, textTransform: "uppercase", letterSpacing: 0.4, lineHeight: 1.1 }}>{w.title}</span>
                   <span style={{ display: "block", fontSize: 13.5, fontWeight: 600, color: colors.textMuted, marginTop: 3 }}>
-                    {w.exerciseIds?.length || 0} exercício(s){w.shuffle ? ` · sorteia ${sumSmartCount(w)}` : " · manual"}
+                    {count} exercício{count === 1 ? "" : "s"}
                   </span>
                 </span>
               </button>
 
               <div style={{ position: "absolute", top: "50%", transform: "translateY(-50%)", right: 12, display: "flex", gap: 6 }}>
-                <IconButton
-                  onClick={e => { e.stopPropagation(); toggleShuffle(w); }}
-                  title={w.shuffle ? "Modo inteligente (toque para tornar manual)" : "Modo manual (toque para tornar inteligente)"}
-                  style={w.shuffle ? { background: "rgba(198,241,53,0.45)", borderColor: "rgba(120,160,10,0.3)" } : undefined}
-                >{w.shuffle ? "🔀" : "✋"}</IconButton>
                 <IconButton onClick={() => setEditingWorkout(w)} title="Editar treino">✎</IconButton>
                 <IconButton onClick={() => setPendingDelete(w)} title="Excluir treino" tone="danger">🗑</IconButton>
               </div>
@@ -114,13 +110,13 @@ export default function ChooseWorkoutView({ setView }) {
         />
       )}
 
-      {manualPickFor && (
-        <ManualSelectionOverlay
-          workout={manualPickFor}
-          allExercises={allExercises}
-          onClose={() => setManualPickFor(null)}
-          onSkip={() => setManualPickFor(null)}
-          onConfirm={ids => confirmManualSelection(manualPickFor, ids)}
+      {pendingStart && (
+        <ConfirmDialog
+          danger
+          message={<>O treino <strong>"{currentWorkout?.workoutTitle}"</strong> está em andamento. Descartar e iniciar <strong>"{pendingStart.title}"</strong>?</>}
+          confirmLabel="TROCAR"
+          onCancel={() => setPendingStart(null)}
+          onConfirm={() => start(pendingStart)}
         />
       )}
 

@@ -39,12 +39,12 @@ export default function ExercisePicker({ selectedIds, onChange }) {
         {filtered.map(e => {
           const checked = selectedIds.includes(e.id);
           return (
-            <label key={e.id} onClick={() => toggle(e.id)} style={{
+            <label key={e.id} style={{
               display: "flex", alignItems: "center", gap: 10, padding: "9px 12px",
               borderBottom: `1px solid ${colors.line}`, cursor: "pointer",
               background: checked ? "rgba(198,241,53,0.22)" : "transparent", transition: "background .15s",
             }}>
-              <input type="checkbox" className="gf-check" checked={checked} readOnly style={{ width: 22, height: 22, pointerEvents: "none" }} />
+              <input type="checkbox" className="gf-check" checked={checked} onChange={() => toggle(e.id)} style={{ width: 22, height: 22 }} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 16, color: colors.text, fontWeight: 700, lineHeight: 1.15 }}>{e.name}</div>
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 3 }}>

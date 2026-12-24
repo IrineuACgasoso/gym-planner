@@ -4,6 +4,8 @@ import { colors, radius, gradients, eyebrow } from "../styles/theme";
 import { Card, Tag, Select, EmptyState, Button, Input, IconButton, Segmented } from "../components/ui/Primitives";
 import Calendar from "../components/ui/Calendar";
 import TopBar from "../components/TopBar";
+import { localDateStr } from "../utils/date";
+import { formatSeries } from "../utils/workout";
 
 const PERIODS = [
   { id: "7", label: "7 dias" },
@@ -35,7 +37,7 @@ export default function StatsView({ setView }) {
 }
 
 function CalendarTab({ history, onDelete, onUpdate }) {
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(() => localDateStr());
   const [editingId, setEditingId] = useState(null);
 
   const markedDates = useMemo(() => {
@@ -85,14 +87,6 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
     setDraft(d => ({ ...d, exercises: d.exercises.map((e, i) => (i === idx ? { ...e, ...patch } : e)) }));
   }
 
-  function patchSet(idx, setIdx, patch) {
-    setDraft(d => {
-      const ex = d.exercises[idx];
-      const sets = ex.sets.map((s, i) => (i === setIdx ? { ...s, ...patch } : s));
-      return { ...d, exercises: d.exercises.map((e, i) => (i === idx ? { ...e, sets } : e)) };
-    });
-  }
-
   const s = editing ? draft : session;
 
   return (
@@ -121,28 +115,11 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
           <div key={i}>
             {editing ? (
               <div style={{ background: "rgba(255,255,255,0.45)", border: `1px solid ${colors.glassBorder}`, borderRadius: radius.md, padding: 10 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: e.isCardio ? 6 : 8, cursor: "pointer" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                   <input type="checkbox" checked={!!e.done} onChange={ev => patchExercise(i, { done: ev.target.checked })}
                     className="gf-check" style={{ width: 20, height: 20 }} />
                   <span style={{ fontSize: 16, fontWeight: 700, color: colors.text }}>{e.name}</span>
                 </label>
-                {e.isCardio ? (
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-                    <Input placeholder="Tempo (mm:ss)" value={e.cardio?.tempo || ""} onChange={ev => patchExercise(i, { cardio: { ...e.cardio, tempo: ev.target.value } })} style={{ padding: "7px 8px", fontSize: 14.5 }} />
-                    <Input placeholder="Distância (km)" value={e.cardio?.km || ""} onChange={ev => patchExercise(i, { cardio: { ...e.cardio, km: ev.target.value } })} style={{ padding: "7px 8px", fontSize: 14.5 }} />
-                    <Input placeholder="Pace (mm:ss/km)" value={e.cardio?.pace || ""} onChange={ev => patchExercise(i, { cardio: { ...e.cardio, pace: ev.target.value } })} style={{ padding: "7px 8px", fontSize: 14.5 }} />
-                  </div>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                    {(e.sets || []).map((set, si) => (
-                      <div key={si} style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: colors.textMuted, width: 16, textAlign: "center" }}>{si + 1}</span>
-                        <Input placeholder="Reps" value={set.reps || ""} onChange={ev => patchSet(i, si, { reps: ev.target.value })} style={{ padding: "6px 8px", fontSize: 14.5 }} />
-                        <Input placeholder="Peso (kg)" value={set.peso || ""} onChange={ev => patchSet(i, si, { peso: ev.target.value })} style={{ padding: "6px 8px", fontSize: 14.5 }} />
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             ) : (
               <div style={{
@@ -160,7 +137,7 @@ function SessionCard({ session, editing, onToggleEdit, onDelete, onSave }) {
                 <span style={{ whiteSpace: "nowrap" }}>
                   {e.isCardio
                     ? [e.cardio?.km && `${e.cardio.km}km`, e.cardio?.tempo && `${e.cardio.tempo}min`, e.cardio?.pace && `${e.cardio.pace}/km`].filter(Boolean).join(" · ")
-                    : `${e.done ? (e.sets?.length || 0) : 0} série(s)`}
+                    : e.done && formatSeries(e)}
                 </span>
               </div>
             )}
@@ -182,6 +159,12 @@ function RankingTab({ history, routines }) {
   const [routineFilter, setRoutineFilter] = useState("all");
   const [period, setPeriod] = useState("30");
   const [metric, setMetric] = useState("frequency"); // frequency | cardio
+
+  // Tempo/km/pace não são mais registrados: a aba de cardio só aparece para quem tem registros antigos.
+  const hasCardioData = useMemo(
+    () => history.some(h => h.exercises.some(e => e.cardio?.km || e.cardio?.tempo)),
+    [history],
+  );
 
   const [now] = useState(() => Date.now());
 
@@ -224,13 +207,15 @@ function RankingTab({ history, routines }) {
         </Select>
       </div>
 
-      <Segmented
-        size="sm"
-        value={metric}
-        onChange={setMetric}
-        options={[["frequency", "Frequência"], ["cardio", "Cardio (km/pace)"]]}
-        style={{ marginBottom: 16 }}
-      />
+      {hasCardioData && (
+        <Segmented
+          size="sm"
+          value={metric}
+          onChange={setMetric}
+          options={[["frequency", "Frequência"], ["cardio", "Cardio (km/pace)"]]}
+          style={{ marginBottom: 16 }}
+        />
+      )}
 
       {metric === "frequency" ? (
         !frequencyRanking.length ? <EmptyState icon="📊" title="Sem dados no período" /> : (

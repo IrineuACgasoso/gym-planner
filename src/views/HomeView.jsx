@@ -5,29 +5,22 @@ import { colors, radius, gradients, shadows, font, glass, eyebrow } from "../sty
 import { EmptyState, Button } from "../components/ui/Primitives";
 import { Logo } from "../components/ui/Brand";
 import RoutineSelector from "../components/RoutineSelector";
-import ManualSelectionOverlay from "../components/ManualSelectionOverlay";
-import { useStartWorkout } from "../hooks/useStartWorkout";
 
 export default function HomeView({ setView }) {
-  const { activeRoutine, currentWorkout, history, allExercises: exerciseBank } = useData();
+  const { activeRoutine, currentWorkout, nextWorkout: next, history, allExercises, startWorkout, skipWorkout } = useData();
   const { user, logout } = useAuth();
-  const { manualPickFor, setManualPickFor, beginWorkout, confirmManualSelection, pickNextSequentialWorkout, skipSequentialWorkout, allExercises } = useStartWorkout(setView);
   const [now] = useState(() => Date.now());
 
-  async function handleIniciarTreino() {
-    if (currentWorkout) { setView("workout"); return; }
-    const workout = pickNextSequentialWorkout();
-    if (!workout) { setView("chooseWorkout"); return; }
-    await beginWorkout(workout);
-  }
-
-  async function handlePularTreino() {
-    if (currentWorkout || !nextWorkout) return;
-    await skipSequentialWorkout(nextWorkout);
-  }
-
   const hasWorkouts = !!activeRoutine?.workouts?.length;
-  const nextWorkout = !currentWorkout && hasWorkouts ? pickNextSequentialWorkout() : null;
+  const nextWorkout = currentWorkout ? null : next;
+
+  function handleStart() {
+    if (!currentWorkout) {
+      if (!nextWorkout) { setView("chooseWorkout"); return; }
+      startWorkout(nextWorkout);
+    }
+    setView("workout");
+  }
 
   const weekCount = useMemo(() => {
     const cutoff = now - 7 * 86400000;
@@ -63,26 +56,16 @@ export default function HomeView({ setView }) {
             currentWorkout={currentWorkout}
             nextWorkout={nextWorkout}
             hasWorkouts={hasWorkouts}
-            onStart={handleIniciarTreino}
+            onStart={handleStart}
             onChoose={() => setView("chooseWorkout")}
-            onSkip={handlePularTreino}
+            onSkip={() => skipWorkout(nextWorkout)}
           />
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <Tile icon="📊" title="ESTATÍSTICAS" meta={`${weekCount} treino${weekCount === 1 ? "" : "s"} em 7 dias`} onClick={() => setView("stats")} />
-            <Tile icon="🏋️" title="EXERCÍCIOS" meta={`${exerciseBank.length} no banco`} onClick={() => setView("exercises")} />
+            <Tile icon="🏋️" title="EXERCÍCIOS" meta={`${allExercises.length} no banco`} onClick={() => setView("exercises")} />
           </div>
         </div>
-      )}
-
-      {manualPickFor && (
-        <ManualSelectionOverlay
-          workout={manualPickFor}
-          allExercises={allExercises}
-          onClose={() => setManualPickFor(null)}
-          onSkip={() => { setManualPickFor(null); skipSequentialWorkout(manualPickFor); }}
-          onConfirm={ids => confirmManualSelection(manualPickFor, ids)}
-        />
       )}
     </div>
   );
