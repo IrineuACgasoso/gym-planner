@@ -2,11 +2,13 @@
 //  - distance: { km, tempo, pace }   (tempo "h:mm:ss" ou "mm:ss"; pace "mm:ss" por km)
 //  - rope:     { pulos }
 //  - tennis:   { jogos: [{ adversario, sets: [{ eu, ele }] }] }
+//  - swim:     { nados: [{ metros, estilo }] }
 
 const TYPES = [
   [/corrida|esteira|biciclet|\bbike\b|\bremo\b|eliptico/, "distance"],
   [/pular corda|\bcorda\b/, "rope"],
   [/\btenis\b/, "tennis"],
+  [/\bnatacao\b/, "swim"],
 ];
 
 export function getCardioType(exercise) {
@@ -15,6 +17,9 @@ export function getCardioType(exercise) {
   return TYPES.find(([pattern]) => pattern.test(name))?.[1] ?? null;
 }
 
+export const SWIM_STYLES = ["Crawl", "Costas", "Peito", "Borboleta", "Medley"];
+
+export const newSwim = () => ({ metros: "", estilo: "" });
 export const newSet = () => ({ eu: "", ele: "" });
 export const newMatch = () => ({ adversario: "", sets: [newSet()] });
 
@@ -46,6 +51,8 @@ export function formatTime(seconds) {
   return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
 }
 
+export const formatMeters = meters => `${Number(meters).toLocaleString("pt-BR")} m`;
+
 export function calcPace(cardio) {
   const km = toNumber(cardio?.km);
   const time = parseTime(cardio?.tempo);
@@ -65,6 +72,10 @@ export function cleanCardio(type, cardio) {
       .filter(j => j.adversario || j.sets.length);
     return jogos.length ? { jogos } : null;
   }
+  if (type === "swim") {
+    const nados = (cardio?.nados || []).filter(n => Number(n.metros) || n.estilo);
+    return nados.length ? { nados } : null;
+  }
   return null;
 }
 
@@ -79,6 +90,9 @@ export function formatCardio(cardio) {
   if (cardio.jogos) {
     return cardio.jogos.map(j =>
       [`vs ${j.adversario || "?"}`, j.sets.map(s => `${s.eu}-${s.ele}`).join("  ")].filter(Boolean).join(" · "));
+  }
+  if (cardio.nados) {
+    return cardio.nados.map(n => [n.estilo, Number(n.metros) > 0 && formatMeters(n.metros)].filter(Boolean).join(" · "));
   }
   if (cardio.pulos) return [`${Number(cardio.pulos).toLocaleString("pt-BR")} pulos`];
   const line = [

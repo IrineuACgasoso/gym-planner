@@ -1,6 +1,6 @@
 import { colors, eyebrow, radius } from "../styles/theme";
-import { Button, IconButton, Input } from "./ui/Primitives";
-import { calcPace, maskTime, newMatch, newSet } from "../utils/cardio";
+import { Button, IconButton, Input, Select } from "./ui/Primitives";
+import { calcPace, maskTime, newMatch, newSet, newSwim, SWIM_STYLES } from "../utils/cardio";
 
 const onlyDigits = v => v.replace(/\D/g, "");
 
@@ -20,6 +20,36 @@ export default function CardioFields({ type, value, onChange }) {
 
   if (type === "rope") {
     return <Field label="Total de pulos" inputMode="numeric" placeholder="0" value={value?.pulos} onChange={v => patch({ pulos: onlyDigits(v) })} />;
+  }
+
+  if (type === "swim") {
+    const swims = value?.nados?.length ? value.nados : [newSwim()];
+    const setSwims = nados => onChange({ nados });
+    const patchSwim = (i, p) => setSwims(swims.map((s, si) => (si === i ? { ...s, ...p } : s)));
+
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {swims.map((swim, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+            <Field label="Distância (m)" inputMode="numeric" placeholder="0" value={swim.metros}
+              onChange={v => patchSwim(i, { metros: onlyDigits(v) })} />
+            <label style={{ display: "block", flex: 1, minWidth: 0 }}>
+              <span style={fieldLabelStyle}>Estilo</span>
+              <Select value={swim.estilo} onChange={e => patchSwim(i, { estilo: e.target.value })} style={{ padding: "9px 10px" }}>
+                <option value="">Escolher</option>
+                {SWIM_STYLES.map(s => <option key={s} value={s}>{s}</option>)}
+              </Select>
+            </label>
+            {swims.length > 1 && (
+              <IconButton tone="danger" title={`Remover nado ${i + 1}`} style={{ marginBottom: 5 }}
+                onClick={() => setSwims(swims.filter((_, si) => si !== i))}>✕</IconButton>
+            )}
+          </div>
+        ))}
+        <Button variant="ghost" onClick={() => setSwims([...swims, newSwim()])}
+          style={{ padding: "9px 0", fontSize: 14, color: colors.text }}>+ OUTRO ESTILO</Button>
+      </div>
+    );
   }
 
   const matches = value?.jogos?.length ? value.jogos : [newMatch()];
@@ -64,11 +94,12 @@ export default function CardioFields({ type, value, onChange }) {
 }
 
 const inputStyle = { padding: "9px 10px", textAlign: "center" };
+const fieldLabelStyle = { ...eyebrow, display: "block", fontSize: 11, letterSpacing: 1, marginBottom: 4 };
 
 function Field({ label, value, onChange, align = "center", ...props }) {
   return (
     <label style={{ display: "block", flex: 1, minWidth: 0 }}>
-      <span style={{ ...eyebrow, display: "block", fontSize: 11, letterSpacing: 1, marginBottom: 4 }}>{label}</span>
+      <span style={fieldLabelStyle}>{label}</span>
       <Input value={value || ""} onChange={e => onChange(e.target.value)} {...props} style={{ ...inputStyle, textAlign: align }} />
     </label>
   );

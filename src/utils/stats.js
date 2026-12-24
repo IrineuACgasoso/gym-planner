@@ -1,4 +1,4 @@
-import { calcPace, formatTime, matchResult, parseTime, toNumber } from "./cardio";
+import { calcPace, formatMeters, formatTime, matchResult, parseTime, toNumber } from "./cardio";
 import { getSeriesCount } from "./workout";
 
 // Agrupa o histórico por treino (rotina + treino), do mais feito para o menos feito.
@@ -59,6 +59,16 @@ export function summarizeCardio(records) {
     stats.push(
       ["Total de pulos", sum(jumps).toLocaleString("pt-BR")],
       ["Recorde", Math.max(...jumps).toLocaleString("pt-BR")],
+    );
+  }
+
+  const swims = all.flatMap(c => c.nados || []).filter(n => Number(n.metros));
+  if (swims.length) {
+    const byStyle = {};
+    swims.forEach(n => { if (n.estilo) byStyle[n.estilo] = (byStyle[n.estilo] || 0) + Number(n.metros); });
+    stats.push(
+      ["Distância total", formatMeters(sum(swims.map(n => Number(n.metros))))],
+      ...Object.entries(byStyle).sort((a, b) => b[1] - a[1]).map(([style, meters]) => [style, formatMeters(meters)]),
     );
   }
 
