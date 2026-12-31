@@ -1,11 +1,11 @@
 // Estatísticas de cardio preenchidas ao concluir o treino. Ficam em `exercise.cardio`:
-//  - distance: { km, tempo, pace }   (tempo "h:mm:ss" ou "mm:ss"; pace "mm:ss" por km)
+//  - distance: { km, tempo, pace }   (tempo em minutos; pace "mm:ss" por km, calculado)
 //  - rope:     { pulos }
 //  - tennis:   { jogos: [{ adversario, sets: [{ eu, ele }] }] }
 //  - swim:     { nados: [{ metros, estilo }] }
 
 const TYPES = [
-  [/corrida|esteira|biciclet|\bbike\b|\bremo\b|eliptico/, "distance"],
+  [/corrida|esteira|biciclet|\bbike\b|\bremo\b|eliptico|caiaque/, "distance"],
   [/pular corda|\bcorda\b/, "rope"],
   [/\btenis\b/, "tennis"],
   [/\bnatacao\b/, "swim"],
@@ -25,22 +25,13 @@ export const newMatch = () => ({ adversario: "", sets: [newSet()] });
 
 export const toNumber = value => parseFloat(String(value ?? "").replace(",", ".")) || 0;
 
-// Máscara de tempo digitada da direita para a esquerda: 530 -> 5:30, 10530 -> 1:05:30
-export function maskTime(raw) {
-  const digits = raw.replace(/\D/g, "").replace(/^0+/, "").slice(0, 6);
-  if (!digits) return "";
-  const p = digits.padStart(3, "0");
-  const minutes = p.slice(0, -2);
-  const time = minutes.length > 2 ? `${minutes.slice(0, -2)}:${minutes.slice(-2)}` : minutes;
-  return `${time}:${p.slice(-2)}`;
-}
-
-// Registros antigos podiam ter só um número, exibido como minutos.
+// Um número sozinho são minutos; registros antigos usam "mm:ss" ou "h:mm:ss".
 export function parseTime(value) {
   if (!value) return 0;
+  if (!String(value).includes(":")) return toNumber(value) * 60;
   const parts = String(value).split(":").map(Number);
   if (parts.some(Number.isNaN)) return 0;
-  return parts.length === 1 ? parts[0] * 60 : parts.reduce((total, n) => total * 60 + n, 0);
+  return parts.reduce((total, n) => total * 60 + n, 0);
 }
 
 export function formatTime(seconds) {

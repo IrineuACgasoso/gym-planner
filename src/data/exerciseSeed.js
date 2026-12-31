@@ -145,4 +145,5 @@ export const EXERCISE_SEED = [
   // Novos exercícios entram sempre no fim: os ids são sequenciais e já estão salvos nos treinos dos usuários.
   ex("Tênis", "Cardio", []),
   ex("Natação", "Cardio", []),
+  ex("Caiaque", "Cardio", []),
 ];

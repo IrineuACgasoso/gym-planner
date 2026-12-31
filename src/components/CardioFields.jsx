@@ -1,6 +1,6 @@
 import { colors, eyebrow, radius } from "../styles/theme";
 import { Button, IconButton, Input, Select } from "./ui/Primitives";
-import { calcPace, maskTime, newMatch, newSet, newSwim, SWIM_STYLES } from "../utils/cardio";
+import { newMatch, newSet, newSwim, SWIM_STYLES } from "../utils/cardio";
 
 const onlyDigits = v => v.replace(/\D/g, "");
 
@@ -9,11 +9,11 @@ export default function CardioFields({ type, value, onChange }) {
   const patch = p => onChange({ ...value, ...p });
 
   if (type === "distance") {
+    // O pace não é digitado: ao mudar os dados ele é zerado e recalculado ao salvar (cleanCardio).
     return (
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-        <Field label="Km" inputMode="decimal" placeholder="0" value={value?.km} onChange={km => patch({ km: km.replace(/[^\d.,]/g, "") })} />
-        <Field label="Duração" inputMode="numeric" placeholder="mm:ss" value={value?.tempo} onChange={v => patch({ tempo: maskTime(v) })} />
-        <Field label="Pace /km" inputMode="numeric" placeholder={calcPace(value) || "mm:ss"} value={value?.pace} onChange={v => patch({ pace: maskTime(v) })} />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <Field label="Distância (km)" inputMode="decimal" placeholder="0" value={value?.km} onChange={km => patch({ km: km.replace(/[^\d.,]/g, ""), pace: "" })} />
+        <Field label="Tempo total (min)" inputMode="decimal" placeholder="0" value={value?.tempo} onChange={v => patch({ tempo: v.replace(/[^\d.,:]/g, ""), pace: "" })} />
       </div>
     );
   }
